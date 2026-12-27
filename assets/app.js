@@ -76,6 +76,13 @@ let consumerBookingRequestId = '';
 let consumerBookingApproved = false;
 let consumerBookingCurrentRequestDigest = '';
 let consumerBookingConsentRef = null;
+let consumerBookingRequestRef = null;
+let consumerBookingCodeSentAt = 0;
+let consumerBookingMode = '';
+let bookingResendBusy = false;
+let customerBookingResendBusy = false;
+const BOOKING_RESEND_COOLDOWN_MS = 30 * 1000;
+const BOOKING_CODE_EXPIRY_MS = 10 * 60 * 1000;
 let consumerBookingLookupRevision = 0;
 let customerBookingRequestsRef = null;
 let customerBookingRequestCache = {};
@@ -1726,7 +1733,11 @@ function getBookingCustomerLimit() {
 }
 function clearConsumerBookingVerification() {
     if (consumerBookingConsentRef) { try { consumerBookingConsentRef.off(); } catch (e) {} }
+    if (consumerBookingRequestRef) { try { consumerBookingRequestRef.off(); } catch (e) {} }
     consumerBookingConsentRef = null;
+    consumerBookingRequestRef = null;
+    consumerBookingCodeSentAt = 0;
+    consumerBookingMode = '';
     consumerBookingRequestId = '';
     consumerBookingCurrentRequestDigest = '';
     consumerBookingApproved = false;
@@ -1827,6 +1838,7 @@ async function fetchConsumerForBooking() {
             if (pending.length) {
                 consumerBookingRequestId = pending[0][0];
                 consumerBookingCurrentRequestDigest = pending[0][1].codeDigest || '';
+                consumerBookingCodeSentAt = Number(pending[0][1].codeSentAt || pending[0][1].createdAt) || 0;
                 updateBookingVerificationState('Existing request found · Checking authorization', 'pending');
                 listenForCustomerBookingConsent(no, consumerBookingRequestId);
             }
@@ -1837,26 +1849,136 @@ async function fetchConsumerForBooking() {
         Util.toast(consumerBookingRequestId ? 'Customer account and existing verification request restored.' : 'Customer account found. Request their authorization to proceed.', 'info');
     } catch (e) { if (revision === consumerBookingLookupRevision) Util.toast(e.message || 'Unable to fetch customer account.', 'error'); }
 }
+function bookingCooldownSeconds(lastSentAt) {
+    if (!Number.isFinite(Number(lastSentAt)) || !Number(lastSentAt)) return 0;
+    return Math.max(0, Math.ceil((Number(lastSentAt) + BOOKING_RESEND_COOLDOWN_MS - Date.now()) / 1000));
+}
+function bookingCountdownText(seconds) {
+    return '00:' + String(seconds).padStart(2, '0');
+}
+function refreshBookingResendControls() {
+    const seconds = bookingCooldownSeconds(consumerBookingCodeSentAt);
+    const adminButton = document.getElementById('bookingVerifyButton');
+    const adminCountdown = document.getElementById('bookingAdminCountdown');
+    const isPending = consumerBookingEnabled && consumerBookingRequestId && consumerBookingMode === 'pending';
+    if (adminCountdown) {
+        adminCountdown.hidden = !isPending || seconds === 0;
+        adminCountdown.textContent = isPending && seconds ? 'Resend available in ' + bookingCountdownText(seconds) : '';
+    }
+    if (adminButton) {
+        adminButton.disabled = consumerBookingMode === 'verified' || consumerBookingMode === 'declined' || bookingResendBusy || (isPending && seconds > 0);
+        adminButton.textContent = consumerBookingMode === 'verified' ? 'Verified' :
+            isPending ? (seconds ? 'Resend in ' + bookingCountdownText(seconds) : 'Resend code') : 'Send 4-digit code';
+    }
+    const popupButton = document.getElementById('bookingSendRequestButton');
+    if (popupButton) {
+        popupButton.disabled = consumerBookingMode === 'verified' || consumerBookingMode === 'declined' || bookingResendBusy || (isPending && seconds > 0);
+        popupButton.textContent = isPending ? (seconds ? 'Resend in ' + bookingCountdownText(seconds) : 'Resend verification code') : 'Send code to PlaycodeX';
+    }
+    const customerButton = document.getElementById('customerBookingResendButton');
+    const customerCountdown = document.getElementById('customerBookingCountdown');
+    const request = customerBookingRequestCache[selectedCustomerBookingRequestId] || null;
+    const customerSeconds = request ? bookingCooldownSeconds(request.codeSentAt || request.createdAt) : 0;
+    const valid = request && request.status === 'pending' && Number(request.expiresAt) > Date.now() &&
+        !customerBookingConsentCache[selectedCustomerBookingRequestId];
+    const requestInfo = document.getElementById('customerBookingRequestInfo');
+    if (requestInfo && request && selectedCustomerBookingRequestId) {
+        requestInfo.textContent = 'Account ' + request.accNo + ' · ' + (request.type || 'Personal') +
+            ' loan. Check your PlaycodeX notifications for the latest 4-digit code. Expires ' +
+            new Date(request.expiresAt).toLocaleString('en-IN') + '.';
+    }
+    if (customerButton) {
+        customerButton.disabled = !valid || customerBookingResendBusy || customerSeconds > 0;
+        customerButton.textContent = customerBookingResendBusy ? 'Sending...' : customerSeconds > 0 ? 'Resend in ' + bookingCountdownText(customerSeconds) : 'Resend code';
+    }
+    if (customerCountdown) customerCountdown.textContent = !valid ? 'This request is no longer available.' :
+        customerSeconds ? 'You can request another code in ' + bookingCountdownText(customerSeconds) : 'Did not receive the code? Resend is available.';
+}
 function updateBookingVerificationState(message, mode) {
     const status = document.getElementById('bookingVerificationState');
-    if (!status) return;
-    status.className = 'consumer-booking-state ' + (mode || '');
-    status.textContent = message;
-    const verifyBtn = document.getElementById('bookingVerifyButton');
-    if (verifyBtn) verifyBtn.textContent = mode === 'verified' ? 'Verified' : mode === 'pending' ? 'Code sent' : 'Send code';
-    if (verifyBtn) verifyBtn.disabled = mode === 'verified' || mode === 'pending';
+    consumerBookingMode = mode || '';
+    if (status) {
+        status.className = 'consumer-booking-state ' + consumerBookingMode;
+        status.textContent = message;
+    }
+    refreshBookingResendControls();
 }
 function openBookingVerifyModal() {
     if (!isAdminBookingSession() || !consumerBookingEnabled || !consumerBookingTarget) return Util.toast('Fetch a valid customer first.', 'error');
+    if (consumerBookingApproved) return Util.toast('Customer has already authorized this booking.', 'info');
+    if (consumerBookingMode === 'declined') return Util.toast('This request was declined. Fetch the account again to start a new request.', 'warn');
+    const seconds = bookingCooldownSeconds(consumerBookingCodeSentAt);
+    if (consumerBookingRequestId && seconds > 0) return Util.toast('Resend available in ' + bookingCountdownText(seconds) + '.', 'info');
+    const title = document.getElementById('bookingVerifyTitle');
+    if (title) title.textContent = consumerBookingRequestId ? 'Resend PlaycodeX verification code' : 'Send PlaycodeX verification code';
+    refreshBookingResendControls();
     openModal('modal-booking-verify');
+}
+// Updates one existing request instead of creating duplicates. Only the newest code works.
+async function resendExistingBookingCode(accNo, requestId, expectedCustomerUid) {
+    const user = auth.currentUser;
+    if (!user) throw new Error('Sign in to request a new verification code.');
+    const path = 'loanBookingRequests/' + accNo + '/' + requestId;
+    const ref = db.ref(path);
+    const snapshot = await ref.once('value');
+    const request = snapshot.val();
+    if (!request || request.status !== 'pending' || Number(request.expiresAt) <= Date.now()) {
+        throw new Error('This request has expired. Ask the administrator to start a new request.');
+    }
+    if (request.customerUid !== expectedCustomerUid ||
+        (request.customerUid !== user.uid && request.adminUid !== user.uid)) {
+        throw new Error('This verification request does not belong to your account.');
+    }
+    const existingConsent = await db.ref('loanBookingConsents/' + accNo + '/' + requestId).once('value');
+    if (existingConsent.exists()) throw new Error('This request has already been answered.');
+    const seconds = bookingCooldownSeconds(request.codeSentAt || request.createdAt);
+    if (seconds > 0) throw new Error('Please wait ' + bookingCountdownText(seconds) + ' before requesting another code.');
+    // A resend must not accidentally repeat the same 4 digits (1 in 10,000 chance).
+    let code = fourDigitBookingCode();
+    for (let attempt = 0; attempt < 20; attempt++) {
+        if (await bookingCodeDigest(accNo, requestId, request.codeNonce || '', code) !== request.codeDigest) break;
+        code = fourDigitBookingCode();
+    }
+    if (await bookingCodeDigest(accNo, requestId, request.codeNonce || '', code) === request.codeDigest) {
+        throw new Error('Could not generate a distinct code. Please try again.');
+    }
+    const nonce = bookingNonce();
+    const digest = await bookingCodeDigest(accNo, requestId, nonce, code);
+    const nowTime = Date.now();
+    const result = await ref.transaction(current => {
+        if (!current || current.status !== 'pending' || Number(current.expiresAt) <= nowTime ||
+            current.customerUid !== expectedCustomerUid ||
+            (current.customerUid !== user.uid && current.adminUid !== user.uid) ||
+            bookingCooldownSeconds(current.codeSentAt || current.createdAt) > 0) return;
+        return {...current, codeNonce: nonce, codeDigest: digest,
+            codeSentAt: nowTime, expiresAt: nowTime + BOOKING_CODE_EXPIRY_MS};
+    }, undefined, false);
+    if (!result.committed) throw new Error('Code was already refreshed or request is no longer available.');
+    const notification = createPlaycodeXNotification(accNo, 'New loan verification code',
+        'Your NEW PlaycodeX Finance verification code is ' + code + '. This replaces any previous code for the ' +
+        (request.type || 'Personal') + ' loan booking request. Valid for 10 minutes. Enter it yourself in Finance > My Loans. Never share this code.');
+    await db.ref(notification.path).set(notification.value);
+    if (consumerBookingRequestId === requestId && consumerBookingTarget && consumerBookingTarget.accNo === accNo) {
+        consumerBookingCurrentRequestDigest = digest;
+        consumerBookingCodeSentAt = nowTime;
+    }
+    refreshBookingResendControls();
+    return result.snapshot.val();
 }
 async function sendCustomerBookingVerification() {
     if (!isAdminBookingSession() || !consumerBookingEnabled || !consumerBookingTarget) return Util.toast('Admin account and customer lookup are required.', 'error');
-    if (consumerBookingRequestId) return Util.toast('A verification request has already been created.', 'info');
+    if (bookingResendBusy) return;
     const {accNo, googleUid, email} = consumerBookingTarget;
-    const btn = document.getElementById('bookingSendRequestButton');
-    if (btn) btn.disabled = true;
+    bookingResendBusy = true;
+    refreshBookingResendControls();
     try {
+        if (consumerBookingRequestId) {
+            await resendExistingBookingCode(accNo, consumerBookingRequestId, googleUid);
+            closeModal('modal-booking-verify');
+            updateBookingVerificationState('New code sent · Awaiting customer confirmation', 'pending');
+            Util.toast('New code sent to customer notifications; old code is invalid.', 'success');
+            return;
+        }
         const fresh = await db.ref('users/' + accNo).once('value');
         const row = fresh.val() || {};
         if (!fresh.exists() || String(row.googleUid) !== googleUid || normalizedBookingEmail(row.googleEmail || row.email) !== email) {
@@ -1878,7 +2000,8 @@ async function sendCustomerBookingVerification() {
             type: appLoanType, status: 'pending',
             codeNonce: nonce, codeDigest: digest, verificationMethod: 'playcodex-in-app-4digit',
             createdAt: firebase.database.ServerValue.TIMESTAMP,
-            expiresAt: Date.now() + (10 * 60 * 1000)
+            codeSentAt: Date.now(),
+            expiresAt: Date.now() + BOOKING_CODE_EXPIRY_MS
         };
         await db.ref().update({
             ['loanBookingRequests/' + accNo + '/' + id]: requestPayload,
@@ -1886,17 +2009,30 @@ async function sendCustomerBookingVerification() {
         });
         consumerBookingRequestId = id;
         consumerBookingCurrentRequestDigest = digest;
+        consumerBookingCodeSentAt = requestPayload.codeSentAt;
         listenForCustomerBookingConsent(accNo, id);
         closeModal('modal-booking-verify');
         updateBookingVerificationState('Waiting for customer code confirmation', 'pending');
         Util.toast('4-digit code sent to customer PlaycodeX notifications.', 'success');
     } catch (e) {
         Util.toast('Could not request verification: ' + (e.message || e), 'error');
-    } finally { if (btn) btn.disabled = false; }
+    } finally {
+        bookingResendBusy = false;
+        refreshBookingResendControls();
+    }
 }
 function listenForCustomerBookingConsent(accNo, requestId) {
     if (consumerBookingConsentRef) { try { consumerBookingConsentRef.off(); } catch (_) {} }
+    if (consumerBookingRequestRef) { try { consumerBookingRequestRef.off(); } catch (_) {} }
     consumerBookingApproved = false;
+    consumerBookingRequestRef = db.ref('loanBookingRequests/' + accNo + '/' + requestId);
+    consumerBookingRequestRef.on('value', snap => {
+        if (!consumerBookingEnabled || consumerBookingRequestId !== requestId || !consumerBookingTarget || consumerBookingTarget.accNo !== accNo) return;
+        const request = snap.val() || {};
+        consumerBookingCodeSentAt = Number(request.codeSentAt || request.createdAt) || 0;
+        consumerBookingCurrentRequestDigest = request.codeDigest || '';
+        refreshBookingResendControls();
+    }, err => console.warn('Could not refresh booking code status:', err));
     consumerBookingConsentRef = db.ref('loanBookingConsents/' + accNo + '/' + requestId);
     consumerBookingConsentRef.on('value', snap => {
         if (!consumerBookingEnabled || consumerBookingRequestId !== requestId || !consumerBookingTarget || consumerBookingTarget.accNo !== accNo) return;
@@ -1905,7 +2041,7 @@ function listenForCustomerBookingConsent(accNo, requestId) {
             String(data.customerUid || '') === consumerBookingTarget.googleUid &&
             data.codeDigestVerified === consumerBookingCurrentRequestDigest;
         consumerBookingApproved = verified;
-        updateBookingVerificationState(verified ? 'Verified · Customer has authorized this request' : data.confirmed === false ? 'Customer declined this request' : 'Waiting for customer authorization', verified ? 'verified' : 'pending');
+        updateBookingVerificationState(verified ? 'Verified · Customer has authorized this request' : data.confirmed === false ? 'Customer declined this request' : 'Waiting for customer authorization', verified ? 'verified' : data.confirmed === false ? 'declined' : 'pending');
         updateBookingContinueButton();
     }, err => Util.toast('Could not monitor customer verification: ' + (err.message || err), 'error'));
 }
@@ -1926,6 +2062,7 @@ function attachCustomerBookingRequestsListener(accNo) {
     customerBookingRequestsRef.on('value', snap => {
         customerBookingRequestCache = snap.val() || {};
         renderCustomerBookingRequests();
+        refreshBookingResendControls();
     }, err => console.warn('Customer verification requests are unavailable:', err));
 }
 function renderCustomerBookingRequests() {
@@ -1964,8 +2101,38 @@ function openCustomerBookingModal(id) {
     if (codeEl) codeEl.value = '';
     const codeGroup = document.getElementById('customerBookingCodeGroup');
     if (codeGroup) codeGroup.hidden = false;
+    refreshBookingResendControls();
     openModal('modal-customer-booking');
 }
+async function resendCustomerBookingCode() {
+    const id = selectedCustomerBookingRequestId;
+    const user = auth.currentUser;
+    if (customerBookingResendBusy) return;
+    if (!id || !user || !activeUser || String(activeUser.googleUid) !== user.uid) {
+        return Util.toast('Sign in as the account holder to resend a code.', 'error');
+    }
+    const accNo = String(activeUser.accNo || '');
+    const request = customerBookingRequestCache[id];
+    if (!request || request.customerUid !== user.uid || request.accNo !== accNo) {
+        return Util.toast('This verification request does not belong to your account.', 'error');
+    }
+    customerBookingResendBusy = true;
+    refreshBookingResendControls();
+    try {
+        await resendExistingBookingCode(accNo, id, user.uid);
+        const input = document.getElementById('customerBookingCode');
+        if (input) input.value = '';
+        delete bookingLocalAttempts[id];
+        Util.toast('New 4-digit code sent to your PlaycodeX notifications. The previous code no longer works.', 'success');
+    } catch (error) {
+        Util.toast(error.message || 'Could not resend the verification code.', 'error');
+    } finally {
+        customerBookingResendBusy = false;
+        refreshBookingResendControls();
+    }
+}
+// Date-based countdowns continue correctly after navigating away and back.
+setInterval(refreshBookingResendControls, 1000);
 async function customerRespondToBooking(confirmed) {
     const id = selectedCustomerBookingRequestId;
     const user = auth.currentUser;

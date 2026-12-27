@@ -2912,3 +2912,9 @@ select.form-control option{background:#FFF;color:#1E2E46}
 .booking-policy-copy strong{color:#1B3B5B}
 @media(max-width:560px){.consumer-booking-box{padding:15px}.consumer-booking-row{flex-wrap:wrap}.consumer-booking-row .btn{width:100%}.booking-customer-alert .booking-request-item{align-items:flex-start;flex-direction:column}.booking-customer-alert .booking-request-item button{width:100%}}
 
+
+/* v4.6 — 30-second resend cooldown; existing layout unchanged */
+.booking-resend-row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:13px;padding:11px 12px;border-radius:11px;background:#F5F9FF;border:1px solid #DCE8F7}
+.booking-resend-countdown{font-size:12px;line-height:1.5;font-weight:650;color:#5A7390;font-variant-numeric:tabular-nums}
+.booking-resend-row .btn{flex-shrink:0}
+@media(max-width:420px){.booking-resend-row{align-items:stretch;flex-direction:column}.booking-resend-row .btn{width:100%}}

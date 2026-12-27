@@ -1,4 +1,4 @@
-# PlaycodeX Finance — ATLAS v4.5 | In-App Code + Notifications
+# PlaycodeX Finance — ATLAS v4.6 | 30-Second Resend Timer + In-App Notifications
 
 ## Deployment (GitHub Pages)
 
@@ -15,7 +15,7 @@
 - Admin selects **Book loan for a customer**, enters account number, fetches the customer, and selects **Send code**.
 - A 4-digit code is written under the existing **`userNotifications/<accountNo>/<notificationId>`** structure, with the same schema as normal PlaycodeX notifications (`audience`, `createdAt`, `iconType`, `id`, `message`, `read`, `senderLabel`, `targetAccNo`, `title`).
 - The customer opens **normal PlaycodeX → Notifications** and copies their code, then opens **Finance → My Loans**, reviews the request, types the code, and explicitly authorizes (or declines) it using their own linked Firebase login.
-- The in-app code expires after **10 minutes**. Only after confirmation does the admin's next step enable. A verification request is not loan approval.
+- The in-app code expires after **10 minutes**. A **30-second countdown** starts when a code is sent, with a disabled Resend button that unlocks at 00:00. Customers can resend from their verification modal; admins can resend from the loan form. Resending refreshes the code on the same request, sends another customer notification, invalidates the previous code, and renews the 10-minute code window. Only after confirmation does the admin's next step enable. A verification request is not loan approval.
 - The submitted loan remains in `loans/<loanId>` with the customer's `accNo` and `uid`; it appears in their **My Loans** with **Pending** status.
 
 ## Automatic event notifications
@@ -45,3 +45,13 @@ The entry **index.html** has been reduced to a short loader. UI markup, CSS and 
 ## Deployment warning
 
 If your Firebase rules are simply `.read: "auth != null"`, `.write: "auth != null"`, every signed-in user can access and modify sensitive data. In that state, a 4-digit in-app code is NOT safe identity proof, and loans can be altered directly. See `SECURITY_NOTES.md`. The bundled demo/browser tests do not prove your production Firebase security rules.
+
+## v4.6 — Resend behavior
+
+- **Both admin and customer:** Resend unlocks 30 seconds after the latest successful send; countdown refreshes every second and uses the stored `codeSentAt` value after page reload.
+- **Same request:** A resend updates `loanBookingRequests/<account>/<request>` (code digest, nonce, sent time, expiry), rather than creating another pending booking request.
+- **Customer notifications:** A fresh 4-digit code appears in a new `userNotifications/<account>/<notificationId>` entry; previous notifications remain as history, but their codes no longer match the updated request.
+- **Already answered or expired:** Resend is rejected. Admin must start a new request after expiry or a decline.
+- **Deployment:** Replace both `index.html` **and all the `assets/` files** together. Do not replace the Firebase database or alter existing customer/loan settings.
+
+**Security limitation:** The 30-second timer is a client-side convenience, not a tamper-proof rate limit. Under permissive `auth != null` Firebase rules, a 4-digit code remains unsafe for real loan authorization. Server-side rate limits and per-account security rules remain required.
