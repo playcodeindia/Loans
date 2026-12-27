@@ -2903,6 +2903,37 @@ select.form-control option{background:#FFF;color:#1E2E46}
  .emi-feature-meta{grid-template-columns:repeat(2,minmax(0,1fr));row-gap:13px}
  .emi-feature-amount{font-size:36px}
 }
+
+/* v4.4 — additive admin booking styles; v4.3 layout remains unchanged */
+.consumer-booking-box{margin:0 0 24px;padding:18px;border:1px solid #DCE8F7;border-radius:16px;background:#F7FAFF;color:#24415F}
+.consumer-booking-switch{display:flex;align-items:center;gap:12px;cursor:pointer;font-weight:750;color:#193453;font-size:14px}
+.consumer-booking-switch input{accent-color:#2166D5;width:19px;height:19px;flex-shrink:0}
+.consumer-booking-switch small{display:block;color:#6B829D;font-size:11px;font-weight:500;margin-top:3px}
+.consumer-booking-content{margin-top:18px;border-top:1px solid #DFE8F4;padding-top:16px}
+.consumer-booking-content[hidden],#adminConsumerBooking[hidden],#consumerVerifiedCard[hidden],#bookingCustomerRequestList[hidden]{display:none!important}
+.consumer-booking-row{display:flex;align-items:flex-end;gap:10px}
+.consumer-booking-row .form-group{flex:1;margin:0;min-width:0}
+.consumer-booking-row .btn{height:47px;flex-shrink:0}
+.consumer-booking-profile{margin:14px 0 0;padding:14px 16px;background:#FFF;border:1px solid #DCE8F7;border-radius:12px}
+.consumer-booking-profile strong{display:block;font-size:14px;color:#173958}
+.consumer-booking-profile span{display:block;font-size:12px;color:#4D6989;margin-top:4px;overflow-wrap:anywhere}
+.consumer-booking-verify{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:14px 0 0;flex-wrap:wrap}
+.consumer-booking-state{display:flex;align-items:center;gap:7px;font-size:12px;font-weight:700;color:#647D9B}
+.consumer-booking-state.verified{color:#15803D}
+.consumer-booking-state.pending{color:#B45309}
+.consumer-booking-check{color:#15803D;font-size:12px;font-weight:650;padding-top:8px}
+#bookingContinueButton:disabled{opacity:.45;filter:saturate(.5);cursor:not-allowed}
+#bookingContinueButton.booking-ready{background:linear-gradient(120deg,#1266DC,#1D8EE6);box-shadow:0 10px 24px rgba(28,111,222,.2)}
+.booking-customer-alert{border:1px solid #C7DCF8;border-radius:15px;background:#F4F9FF;padding:18px;margin:0 0 18px;color:#1E3B5B}
+.booking-customer-alert h3{font-size:16px;color:#16385D;margin:0 0 4px}
+.booking-customer-alert p{font-size:12px;color:#587490;margin:0 0 13px}
+.booking-customer-alert .booking-request-item{border-top:1px solid #D8E7F8;padding:12px 0 0;margin-top:12px;display:flex;align-items:center;justify-content:space-between;gap:10px}
+.booking-customer-alert .booking-request-item strong{font-size:13px;color:#183653}
+.booking-customer-alert .booking-request-item span{font-size:11px;color:#7289A1}
+.booking-policy-copy{font-size:13px;color:#526D8A;line-height:1.65}
+.booking-policy-copy strong{color:#1B3B5B}
+@media(max-width:560px){.consumer-booking-box{padding:15px}.consumer-booking-row{flex-wrap:wrap}.consumer-booking-row .btn{width:100%}.booking-customer-alert .booking-request-item{align-items:flex-start;flex-direction:column}.booking-customer-alert .booking-request-item button{width:100%}}
+
 </style>
 </head>
 <body>
@@ -3282,6 +3313,29 @@ select.form-control option{background:#FFF;color:#1E2E46}
                 <h2 class="form-step-title">Personal details</h2>
                 <p class="form-step-sub">Tell us about the applicant so we can prepare the application.</p>
 
+                <!-- Admin-only consumer booking; existing customer loan form is unchanged -->
+                <section class="consumer-booking-box" id="adminConsumerBooking" hidden aria-label="Admin assisted booking">
+                    <label class="consumer-booking-switch">
+                        <input type="checkbox" id="consumerBookingToggle" onchange="toggleConsumerBooking(this.checked)">
+                        <span>Book loan for a customer<small>Administrator only · Customer identity and consent required</small></span>
+                    </label>
+                    <div id="consumerBookingContent" class="consumer-booking-content" hidden>
+                        <div class="consumer-booking-row">
+                            <div class="form-group">
+                                <label for="bookingAccountNumber" class="form-label">Customer account number</label>
+                                <input type="text" id="bookingAccountNumber" class="form-control" inputmode="numeric" maxlength="10" autocomplete="off" placeholder="10-digit PlaycodeX account" oninput="resetConsumerBookingLookup()">
+                            </div>
+                            <button class="btn btn-surface btn-sm" type="button" onclick="fetchConsumerForBooking()"><span class="material-symbols-rounded">search</span> Fetch account</button>
+                        </div>
+                        <div id="bookingFetchedProfile" class="consumer-booking-profile" hidden></div>
+                        <div id="bookingVerifyActions" class="consumer-booking-verify" hidden>
+                            <span id="bookingVerificationState" class="consumer-booking-state"><span class="material-symbols-rounded">lock</span> Customer verification required</span>
+                            <button type="button" id="bookingVerifyButton" class="btn btn-primary btn-sm" onclick="openBookingVerifyModal()"><span class="material-symbols-rounded">mark_email_unread</span> Verify email</button>
+                        </div>
+                        <p class="booking-policy-copy" style="margin:12px 0 0">Verification requires the customer to sign in to their linked Firebase account and personally authorize this request. It does not mean a loan has been approved.</p>
+                    </div>
+                </section>
+
                 <div class="form-group">
                     <label class="form-label">Full Legal Name <span class="req">*</span></label>
                     <div class="input-shell">
@@ -3355,7 +3409,7 @@ select.form-control option{background:#FFF;color:#1E2E46}
                 </div>
 
 
-                <button class="btn btn-primary btn-lg btn-block mt-4" onclick="proceedToStep(2)">
+                <button id="bookingContinueButton" class="btn btn-primary btn-lg btn-block mt-4" onclick="proceedToStep(2)">
                     Continue to Security
                     <span class="material-symbols-rounded">arrow_forward</span>
                 </button>
@@ -3535,6 +3589,7 @@ select.form-control option{background:#FFF;color:#1E2E46}
             </button>
         </div>
 
+        <section id="bookingCustomerRequestList" class="booking-customer-alert" hidden aria-live="polite"></section>
         <div class="filter-bar" id="myLoansFilterBar">
             <button class="filter-chip active" data-status="all" onclick="setMyLoansFilter('all', this)">
                 All <span class="count" id="cnt-all">0</span>
@@ -3649,6 +3704,7 @@ select.form-control option{background:#FFF;color:#1E2E46}
                 <h1 class="page-title">Lending operations</h1>
                 <p class="page-sub">Full underwriting control over all deployed loan applications.</p>
             </div>
+            <button type="button" class="btn btn-primary btn-sm" onclick="startLoanFlow('Personal')"><span class="material-symbols-rounded">add_circle</span> Book customer loan</button>
         </div>
 
         <div class="stat-grid mb-6">
@@ -4184,6 +4240,22 @@ select.form-control option{background:#FFF;color:#1E2E46}
    </div>
 </div>
 
+
+<!-- Admin request initiation, and customer-owned verification confirmation -->
+<div class="modal-overlay" id="modal-booking-verify" role="dialog" aria-modal="true" aria-labelledby="bookingVerifyTitle">
+    <div class="modal-box narrow">
+        <div class="modal-head"><div><h3 id="bookingVerifyTitle">Customer email verification</h3><div class="sub">Admin-assisted loan booking</div></div><button class="modal-close" onclick="closeModal('modal-booking-verify')" aria-label="Close"><span class="material-symbols-rounded">close</span></button></div>
+        <div class="modal-body"><div class="minor-alert"><span class="material-symbols-rounded">verified_user</span><div><div class="minor-alert-title">Identity and authorization warning</div><div class="minor-alert-text">This verification confirms that the registered account holder is aware of, and personally authorizes, an administrator to prepare a loan application on their behalf. It does not constitute loan approval or acceptance of the final loan terms. Never ask the customer to share their PIN or verification link.</div></div></div><div class="booking-policy-copy">A request will appear under the customer's <strong>My Loans</strong> section. The customer must sign in with their linked Firebase identity, verify their email if required, and explicitly confirm the request. The next step remains locked until then.</div></div>
+        <div class="modal-foot"><button class="btn btn-surface" onclick="closeModal('modal-booking-verify')">Cancel</button><button id="bookingSendRequestButton" class="btn btn-primary" onclick="sendCustomerBookingVerification()">Request verification</button></div>
+    </div>
+</div>
+<div class="modal-overlay" id="modal-customer-booking" role="dialog" aria-modal="true" aria-labelledby="customerBookingTitle">
+    <div class="modal-box narrow">
+        <div class="modal-head"><div><h3 id="customerBookingTitle">Confirm loan booking request</h3><div class="sub">Secure customer verification</div></div><button class="modal-close" onclick="closeModal('modal-customer-booking')" aria-label="Close"><span class="material-symbols-rounded">close</span></button></div>
+        <div class="modal-body"><div class="minor-alert"><span class="material-symbols-rounded">warning</span><div><div class="minor-alert-title">Important security notice</div><div class="minor-alert-text">Approve only if you personally asked PlaycodeX to prepare a loan application with an administrator. This step verifies your authenticated account and email ownership. It is not an agreement to borrow and does not approve a loan.</div></div></div><div id="customerBookingRequestInfo" class="booking-policy-copy"></div><p class="booking-policy-copy" style="margin-top:12px">If you did not request this, select <strong>Decline</strong>. Never disclose your password, PIN, or email verification link.</p></div>
+        <div class="modal-foot" style="flex-wrap:wrap"><button class="btn btn-danger" onclick="customerRespondToBooking(false)">Decline</button><button class="btn btn-surface" onclick="closeModal('modal-customer-booking')">Later</button><button id="customerBookingConfirmButton" class="btn btn-primary" onclick="customerRespondToBooking(true)">Verify email &amp; authorize</button></div>
+    </div>
+</div>
 <script>
 /* Inline Font Awesome Free SVG icons (CC BY 4.0), self-contained and font-independent. */
 (function(){
@@ -4286,6 +4358,20 @@ let googleAuthRestoreInProgress = false;
 let userLoansListenerRef = null;
 let cachedUserLoans = [];
 let myLoansCurrentFilter = 'all';
+
+/* v4.4 admin-assisted customer booking: no changes to existing Firebase nodes */
+let consumerBookingEnabled = false;
+let consumerBookingTarget = null;
+let consumerBookingRequestId = '';
+let consumerBookingApproved = false;
+let consumerBookingConsentRef = null;
+let consumerBookingLookupRevision = 0;
+let customerBookingRequestsRef = null;
+let customerBookingRequestCache = {};
+let customerBookingConsentsRef = null;
+let customerBookingConsentCache = {};
+let selectedCustomerBookingRequestId = '';
+
 
 /* ==========================================================================
    UTILITIES
@@ -4442,7 +4528,7 @@ function navigate(screenId) {
     window.scrollTo({ top: 0, behavior: 'instant' in window ? 'instant' : 'auto' });
 
     if (screenId === 'dashboard') populateDashboard();
-    if (screenId === 'myloans') fetchMyLedger();
+    if (screenId === 'myloans') { fetchMyLedger(); renderCustomerBookingRequests(); }
     if (screenId === 'admin') { fetchAdminLedger(); renderRatesStrip(); }
 }
 
@@ -4999,6 +5085,13 @@ async function adminGoogleLogin() {
 }
 
 function logout() {
+    clearConsumerBookingVerification();
+    if (customerBookingRequestsRef) { try { customerBookingRequestsRef.off(); } catch (_) {} }
+    if (customerBookingConsentsRef) { try { customerBookingConsentsRef.off(); } catch (_) {} }
+    customerBookingConsentsRef = null;
+    customerBookingConsentCache = {};
+    customerBookingRequestsRef = null;
+    customerBookingRequestCache = {};
     activeUser = null;
     window.currentAdmin = false;
     if (userLoansListenerRef) { try { userLoansListenerRef.off(); } catch (_) {} }
@@ -5154,6 +5247,7 @@ function attachUserLoansListener(accNo) {
         userLoansListenerRef = null;
     }
     if (!accNo) return;
+    attachCustomerBookingRequestsListener(accNo);
 
     userLoansListenerRef = db.ref('loans');
     userLoansListenerRef.on('value', snap => {
@@ -5364,6 +5458,25 @@ function openApplyMenu() {
 
 function startLoanFlow(type) {
     if (!activeUser) { Util.toast('Please sign in first.', 'error'); return; }
+    clearConsumerBookingVerification();
+    consumerBookingEnabled = false;
+    consumerBookingTarget = null;
+    const adminBookingRoot = document.getElementById('adminConsumerBooking');
+    const adminAllowed = isAdminBookingSession();
+    if (adminBookingRoot) adminBookingRoot.hidden = !adminAllowed;
+    const bookingToggle = document.getElementById('consumerBookingToggle');
+    if (bookingToggle) bookingToggle.checked = false;
+    const content = document.getElementById('consumerBookingContent');
+    if (content) content.hidden = true;
+    const lookup = document.getElementById('bookingAccountNumber');
+    if (lookup) lookup.value = '';
+    const fetched = document.getElementById('bookingFetchedProfile');
+    if (fetched) fetched.hidden = true;
+    const verify = document.getElementById('bookingVerifyActions');
+    if (verify) verify.hidden = true;
+    document.getElementById('appFullName').readOnly = false;
+    document.getElementById('appEmail').readOnly = false;
+    updateBookingContinueButton();
     appLoanType = type;
     const typeLabel = document.getElementById('appTypeLabel');
     if (typeLabel) typeLabel.innerText = type + ' Facility';
@@ -5479,6 +5592,10 @@ function setFieldInvalid(id, invalid, message = '') {
 
 function proceedToStep(num) {
     if (num === 2) {
+        if (consumerBookingEnabled && (!isAdminBookingSession() || !consumerBookingTarget || !consumerBookingRequestId || !consumerBookingApproved)) {
+            Util.toast('Customer email verification and authorization are required before continuing.', 'error');
+            return;
+        }
         const name = document.getElementById('appFullName').value.trim();
         const ageRaw = document.getElementById('appAge').value.trim();
         const age = Number(ageRaw);
@@ -5497,7 +5614,7 @@ function proceedToStep(num) {
             issues.push({id, message});
         }
         requireField('appFullName', name.length >= 3, 'Enter your full legal name.');
-        requireField('appAge', ageIsValid, 'Enter an age between 16 and 99. Applicants aged 16–17 need guardian review.');
+        requireField('appAge', ageIsValid && (!consumerBookingEnabled || age >= 18), consumerBookingEnabled ? 'Admin-assisted loan booking is available for adult applicants only.' : 'Enter an age between 16 and 99. Applicants aged 16–17 need guardian review.');
         requireField('appPhone', Util.validatePhone(phone), 'Enter a valid 10-digit mobile number.');
         requireField('appEmail', Util.validateEmail(email), 'Enter a valid email address.');
         requireField('appAddress', address.length >= 8, 'Enter a complete residential address.');
@@ -5659,6 +5776,11 @@ async function deploySmartContract() {
         handleAgeChange();
         return;
     }
+    if (consumerBookingEnabled && applicantAge < 18) {
+        Util.toast('Admin-assisted booking requires an adult applicant.', 'error');
+        proceedToStep(1);
+        return;
+    }
     const amountInput = document.getElementById('appAmount');
     const amount = Number.parseFloat(amountInput ? amountInput.value : 0);
 
@@ -5701,7 +5823,7 @@ async function deploySmartContract() {
         return;
     }
 
-    const limit = getCreditLimit();
+    const limit = consumerBookingEnabled ? getBookingCustomerLimit() : getCreditLimit();
     if (amount > limit) {
         Util.toast('Limit exceeded — maximum ' + Util.formatINR(limit) + '.', 'error');
         return;
@@ -5711,6 +5833,12 @@ async function deploySmartContract() {
     if (!uid) {
         Util.toast('Secure Firebase session not found. Continue with Google and try again.', 'error');
         return;
+    }
+
+    let checkedBooking = null;
+    if (consumerBookingEnabled) {
+        try { checkedBooking = await validateBookingConsentForSubmission(); }
+        catch (err) { Util.toast(err.message || 'Could not verify customer authorization.', 'error'); return; }
     }
 
     const calcs = calcEMI();
@@ -5736,8 +5864,8 @@ async function deploySmartContract() {
 
     const payload = {
         loanId,
-        uid,
-        accNo: activeUser.accNo,
+        uid: checkedBooking ? checkedBooking.customerUid : uid,
+        accNo: checkedBooking ? checkedBooking.accNo : activeUser.accNo,
         name: document.getElementById('appFullName').value.trim(),
         age,
         isMinor,
@@ -5768,12 +5896,29 @@ async function deploySmartContract() {
         appliedDate: new Date().toISOString(),
         nextEmiDate: nextDate.toISOString(),
         creditScoreSnapshot: userCreditScore,
-        calculationVersion: 2
+        calculationVersion: 2,
+        ...(checkedBooking ? {
+            bookedByAdmin: true,
+            bookedByAdminUid: uid,
+            bookingRequestId: consumerBookingRequestId,
+            customerAuthorizedAt: checkedBooking.confirmedAt,
+            bookingMethod: 'firebase-authenticated-customer-consent'
+        } : {})
     };
 
     try {
         const loanRef = db.ref('loans/' + loanId);
-        await loanRef.set(payload);
+        if (checkedBooking) {
+            const requestPath = 'loanBookingRequests/' + checkedBooking.accNo + '/' + consumerBookingRequestId;
+            await db.ref().update({
+                ['loans/' + loanId]: payload,
+                [requestPath + '/status']: 'completed',
+                [requestPath + '/loanId']: loanId,
+                [requestPath + '/completedAt']: firebase.database.ServerValue.TIMESTAMP
+            });
+        } else {
+            await loanRef.set(payload);
+        }
 
         /* Read-after-write verification: prevents a false success if the write did not persist. */
         const verifySnap = await loanRef.once('value');
@@ -5808,6 +5953,302 @@ async function deploySmartContract() {
 function closeSuccessAndGoDashboard() {
     closeModal('modal-success');
     navigate('dashboard');
+}
+
+
+/* ============================================================================
+   v4.4 — ADMIN-ASSISTED BOOKING. Customer consent requires customer's Firebase
+   Auth identity and (where necessary) an email verification by the customer.
+   The administrator never receives the user's PIN or their verification email.
+   Firebase rules MUST independently enforce these conditions; UI is not security.
+   ============================================================================ */
+function isAdminBookingSession() {
+    return !!(activeUser && auth.currentUser && activeUser.googleUid === auth.currentUser.uid && String(activeUser.role || '').toLowerCase() === 'admin');
+}
+function normalizedBookingEmail(email) { return String(email || '').trim().toLowerCase(); }
+function bookingAccountIsValid(no) { return /^\d{10}$/.test(String(no || '')); }
+function getBookingCustomerLimit() {
+    const score = Number(consumerBookingTarget && consumerBookingTarget.creditScore);
+    if (!Number.isFinite(score) || score < 100) return 1000;
+    return score >= 600 ? 20000 : score >= 500 ? 5000 : score >= 400 ? 2500 : 1000;
+}
+function clearConsumerBookingVerification() {
+    if (consumerBookingConsentRef) { try { consumerBookingConsentRef.off(); } catch (e) {} }
+    consumerBookingConsentRef = null;
+    consumerBookingRequestId = '';
+    consumerBookingApproved = false;
+    updateBookingContinueButton();
+}
+function updateBookingContinueButton() {
+    const btn = document.getElementById('bookingContinueButton');
+    if (!btn) return;
+    const eligible = !consumerBookingEnabled || (isAdminBookingSession() && consumerBookingTarget && consumerBookingApproved);
+    btn.disabled = !eligible;
+    btn.classList.toggle('booking-ready', !!(consumerBookingEnabled && eligible));
+    btn.setAttribute('aria-disabled', String(!eligible));
+    btn.innerHTML = eligible ? 'Continue to Security <span class="material-symbols-rounded">arrow_forward</span>' :
+        '<span class="material-symbols-rounded">lock</span> Awaiting customer verification';
+}
+function toggleConsumerBooking(enabled) {
+    if (enabled && !isAdminBookingSession()) {
+        Util.toast('An authorized administrator session is required.', 'error');
+        const box = document.getElementById('consumerBookingToggle');
+        if (box) box.checked = false;
+        return;
+    }
+    consumerBookingEnabled = !!enabled;
+    consumerBookingLookupRevision++;
+    clearConsumerBookingVerification();
+    consumerBookingTarget = null;
+    document.getElementById('consumerBookingContent').hidden = !enabled;
+    document.getElementById('bookingFetchedProfile').hidden = true;
+    document.getElementById('bookingVerifyActions').hidden = true;
+    document.getElementById('bookingAccountNumber').value = '';
+    document.getElementById('appFullName').readOnly = false;
+    document.getElementById('appEmail').readOnly = false;
+    document.getElementById('appFullName').value = enabled ? '' : (activeUser.fullName || '');
+    document.getElementById('appEmail').value = enabled ? '' : (activeUser.email || '');
+    document.getElementById('appMaxLimit').textContent = getCreditLimit().toLocaleString('en-IN');
+    updateBookingContinueButton();
+}
+function resetConsumerBookingLookup() {
+    consumerBookingLookupRevision++;
+    clearConsumerBookingVerification();
+    consumerBookingTarget = null;
+    document.getElementById('bookingFetchedProfile').hidden = true;
+    document.getElementById('bookingVerifyActions').hidden = true;
+    document.getElementById('appFullName').readOnly = false;
+    document.getElementById('appEmail').readOnly = false;
+    document.getElementById('appFullName').value = '';
+    document.getElementById('appEmail').value = '';
+    document.getElementById('appMaxLimit').textContent = getCreditLimit().toLocaleString('en-IN');
+    updateBookingContinueButton();
+}
+async function fetchConsumerForBooking() {
+    if (!consumerBookingEnabled || !isAdminBookingSession()) return Util.toast('Admin authorization is required.', 'error');
+    const no = document.getElementById('bookingAccountNumber').value.trim();
+    if (!bookingAccountIsValid(no)) return Util.toast('Enter a valid 10-digit PlaycodeX account number.', 'error');
+    const revision = ++consumerBookingLookupRevision;
+    clearConsumerBookingVerification();
+    consumerBookingTarget = null;
+    try {
+        const snap = await db.ref('users/' + no).once('value');
+        if (revision !== consumerBookingLookupRevision) return;
+        if (!snap.exists()) throw new Error('No customer was found with this account number.');
+        const customer = snap.val() || {};
+        if (String(customer.accNo || no) !== no) throw new Error('Account record does not match the account number.');
+        if (String(customer.role || 'user').toLowerCase() === 'admin') throw new Error('Select a customer account, not an administrator account.');
+        const email = normalizedBookingEmail(customer.googleEmail || customer.email);
+        if (!customer.googleUid || !customer.fullName || !Util.validateEmail(email)) {
+            throw new Error('This account must have a valid name and a linked Firebase/Google login email.');
+        }
+        consumerBookingTarget = { accNo: no, fullName: String(customer.fullName), email, googleUid: String(customer.googleUid), creditScore: Number(customer.creditScore) };
+        document.getElementById('appFullName').value = customer.fullName;
+        document.getElementById('appEmail').value = email;
+        document.getElementById('appFullName').readOnly = true;
+        document.getElementById('appEmail').readOnly = true;
+        const card = document.getElementById('bookingFetchedProfile');
+        card.replaceChildren();
+        const nameEl = document.createElement('strong'); nameEl.textContent = customer.fullName;
+        const emailEl = document.createElement('span'); emailEl.textContent = email;
+        const accEl = document.createElement('span'); accEl.textContent = 'Account: ' + no;
+        card.append(nameEl, emailEl, accEl); card.hidden = false;
+        document.getElementById('bookingVerifyActions').hidden = false;
+        document.getElementById('appMaxLimit').textContent = getBookingCustomerLimit().toLocaleString('en-IN');
+        updateBookingVerificationState('Customer verification required', '');
+        // Resume an outstanding request for this administrator after navigating away or refreshing.
+        try {
+            const [requestsSnap, consentsSnap] = await Promise.all([
+                db.ref('loanBookingRequests/' + no).once('value'),
+                db.ref('loanBookingConsents/' + no).once('value')
+            ]);
+            if (revision !== consumerBookingLookupRevision) return;
+            const reqs = requestsSnap.val() || {};
+            const consents = consentsSnap.val() || {};
+            const pending = Object.entries(reqs).filter(([requestId, req]) =>
+                req && req.status === 'pending' && req.adminUid === getFirebaseUid() &&
+                req.customerUid === consumerBookingTarget.googleUid &&
+                req.customerEmail === email && Number(req.expiresAt) > Date.now() &&
+                !(consents[requestId] && consents[requestId].confirmed === false)
+            ).sort((a,b) => Number(b[1].createdAt || 0) - Number(a[1].createdAt || 0));
+            if (pending.length) {
+                consumerBookingRequestId = pending[0][0];
+                updateBookingVerificationState('Existing request found · Checking authorization', 'pending');
+                listenForCustomerBookingConsent(no, consumerBookingRequestId);
+            }
+        } catch (resumeError) {
+            console.warn('Could not restore a previous customer verification request:', resumeError);
+        }
+        updateBookingContinueButton();
+        Util.toast(consumerBookingRequestId ? 'Customer account and existing verification request restored.' : 'Customer account found. Request their authorization to proceed.', 'info');
+    } catch (e) { if (revision === consumerBookingLookupRevision) Util.toast(e.message || 'Unable to fetch customer account.', 'error'); }
+}
+function updateBookingVerificationState(message, mode) {
+    const status = document.getElementById('bookingVerificationState');
+    if (!status) return;
+    status.className = 'consumer-booking-state ' + (mode || '');
+    status.textContent = message;
+    const verifyBtn = document.getElementById('bookingVerifyButton');
+    if (verifyBtn) verifyBtn.textContent = mode === 'verified' ? 'Verified' : mode === 'pending' ? 'Request sent' : 'Verify email';
+    if (verifyBtn) verifyBtn.disabled = mode === 'verified' || mode === 'pending';
+}
+function openBookingVerifyModal() {
+    if (!isAdminBookingSession() || !consumerBookingEnabled || !consumerBookingTarget) return Util.toast('Fetch a valid customer first.', 'error');
+    openModal('modal-booking-verify');
+}
+async function sendCustomerBookingVerification() {
+    if (!isAdminBookingSession() || !consumerBookingEnabled || !consumerBookingTarget) return Util.toast('Admin account and customer lookup are required.', 'error');
+    if (consumerBookingRequestId) return Util.toast('A verification request has already been created.', 'info');
+    const {accNo, googleUid, email} = consumerBookingTarget;
+    const btn = document.getElementById('bookingSendRequestButton');
+    if (btn) btn.disabled = true;
+    try {
+        const fresh = await db.ref('users/' + accNo).once('value');
+        const row = fresh.val() || {};
+        if (!fresh.exists() || String(row.googleUid) !== googleUid || normalizedBookingEmail(row.googleEmail || row.email) !== email) {
+            throw new Error('Customer account details changed. Fetch the account again.');
+        }
+        const id = db.ref('loanBookingRequests/' + accNo).push().key;
+        if (!id) throw new Error('Could not allocate a request ID.');
+        const ref = db.ref('loanBookingRequests/' + accNo + '/' + id);
+        await ref.set({
+            accNo, customerUid: googleUid, customerEmail: email, customerName: row.fullName,
+            adminUid: auth.currentUser.uid, type: appLoanType, status: 'pending',
+            createdAt: firebase.database.ServerValue.TIMESTAMP,
+            expiresAt: Date.now() + (24 * 60 * 60 * 1000)
+        });
+        consumerBookingRequestId = id;
+        listenForCustomerBookingConsent(accNo, id);
+        closeModal('modal-booking-verify');
+        updateBookingVerificationState('Waiting for customer authorization', 'pending');
+        Util.toast('Request created. The customer can now review it in My Loans.', 'success');
+    } catch (e) {
+        Util.toast('Could not request verification: ' + (e.message || e), 'error');
+    } finally { if (btn) btn.disabled = false; }
+}
+function listenForCustomerBookingConsent(accNo, requestId) {
+    if (consumerBookingConsentRef) { try { consumerBookingConsentRef.off(); } catch (_) {} }
+    consumerBookingApproved = false;
+    consumerBookingConsentRef = db.ref('loanBookingConsents/' + accNo + '/' + requestId);
+    consumerBookingConsentRef.on('value', snap => {
+        if (!consumerBookingEnabled || consumerBookingRequestId !== requestId || !consumerBookingTarget || consumerBookingTarget.accNo !== accNo) return;
+        const data = snap.val() || {};
+        const verified = data.confirmed === true && data.emailVerified === true && String(data.customerUid || '') === consumerBookingTarget.googleUid;
+        consumerBookingApproved = verified;
+        updateBookingVerificationState(verified ? 'Verified · Customer has authorized this request' : data.confirmed === false ? 'Customer declined this request' : 'Waiting for customer authorization', verified ? 'verified' : 'pending');
+        updateBookingContinueButton();
+    }, err => Util.toast('Could not monitor customer verification: ' + (err.message || err), 'error'));
+}
+function attachCustomerBookingRequestsListener(accNo) {
+    if (customerBookingRequestsRef) { try { customerBookingRequestsRef.off(); } catch (_) {} }
+    if (customerBookingConsentsRef) { try { customerBookingConsentsRef.off(); } catch (_) {} }
+    customerBookingRequestsRef = null;
+    customerBookingConsentsRef = null;
+    customerBookingRequestCache = {};
+    customerBookingConsentCache = {};
+    if (!accNo || !auth.currentUser || (activeUser && String(activeUser.role || '').toLowerCase() === 'admin')) { renderCustomerBookingRequests(); return; }
+    customerBookingConsentsRef = db.ref('loanBookingConsents/' + accNo);
+    customerBookingConsentsRef.on('value', snap => {
+        customerBookingConsentCache = snap.val() || {};
+        renderCustomerBookingRequests();
+    }, err => console.warn('Customer consent status unavailable:', err));
+    customerBookingRequestsRef = db.ref('loanBookingRequests/' + accNo);
+    customerBookingRequestsRef.on('value', snap => {
+        customerBookingRequestCache = snap.val() || {};
+        renderCustomerBookingRequests();
+    }, err => console.warn('Customer verification requests are unavailable:', err));
+}
+function renderCustomerBookingRequests() {
+    const host = document.getElementById('bookingCustomerRequestList');
+    if (!host) return;
+    const uid = getFirebaseUid();
+    const entries = Object.entries(customerBookingRequestCache).filter(([id, req]) =>
+        req && req.status === 'pending' && !customerBookingConsentCache[id] && String(req.customerUid) === uid && Number(req.expiresAt) > Date.now()
+    ).sort((a,b) => Number(b[1].createdAt || 0) - Number(a[1].createdAt || 0));
+    host.hidden = entries.length === 0;
+    host.replaceChildren();
+    if (!entries.length) return;
+    const title = document.createElement('h3'); title.textContent = 'Admin-assisted loan verification';
+    const subtitle = document.createElement('p'); subtitle.textContent = 'Review and authorize only the loan booking requests that you recognize.';
+    host.append(title, subtitle);
+    for (const [id, req] of entries) {
+        const item = document.createElement('div'); item.className = 'booking-request-item';
+        const information = document.createElement('div');
+        const label = document.createElement('strong'); label.textContent = (req.type || 'Personal') + ' loan · Verification requested';
+        const created = document.createElement('span'); created.textContent = 'Request for account ' + String(req.accNo || activeUser.accNo);
+        information.append(label, created);
+        const button = document.createElement('button'); button.className='btn btn-primary btn-sm'; button.textContent='Review request';
+        button.addEventListener('click', () => openCustomerBookingModal(id));
+        item.append(information, button); host.append(item);
+    }
+}
+function openCustomerBookingModal(id) {
+    const req = customerBookingRequestCache[id];
+    if (!req || req.status !== 'pending' || String(req.customerUid) !== getFirebaseUid() || !activeUser || String(req.accNo) !== String(activeUser.accNo)) {
+        return Util.toast('This request is not assigned to your account.', 'error');
+    }
+    selectedCustomerBookingRequestId = id;
+    const info = document.getElementById('customerBookingRequestInfo');
+    if (info) info.textContent = 'Account ' + req.accNo + ' · ' + (req.type || 'Personal') + ' loan. The administrator cannot continue until you explicitly authorize this request.';
+    openModal('modal-customer-booking');
+}
+async function customerRespondToBooking(confirmed) {
+    const id = selectedCustomerBookingRequestId;
+    const user = auth.currentUser;
+    if (!id || !activeUser || !user || String(activeUser.googleUid) !== String(user.uid)) return Util.toast('Sign in with your linked customer account.', 'error');
+    const accNo = String(activeUser.accNo);
+    const btn = document.getElementById('customerBookingConfirmButton');
+    if (btn) btn.disabled = true;
+    try {
+        const requestSnap = await db.ref('loanBookingRequests/' + accNo + '/' + id).once('value');
+        const req = requestSnap.val() || {};
+        if (!requestSnap.exists() || req.status !== 'pending' || req.customerUid !== user.uid || Number(req.expiresAt) <= Date.now()) throw new Error('This request has expired or is no longer available.');
+        if (normalizedBookingEmail(req.customerEmail) !== normalizedBookingEmail(user.email) ||
+            normalizedBookingEmail(req.customerEmail) !== normalizedBookingEmail(activeUser.googleEmail || activeUser.email)) {
+            throw new Error('The linked Firebase email does not match this account.');
+        }
+        await user.reload();
+        await user.getIdToken(true);
+        if (confirmed && !user.emailVerified) {
+            await user.sendEmailVerification();
+            throw new Error('Firebase verification email sent. Open the link in your own inbox, then return here and select Verify email & authorize again.');
+        }
+        const result = {
+            customerUid: user.uid,
+            emailVerified: !!(confirmed && user.emailVerified),
+            confirmed: !!confirmed,
+            confirmedAt: firebase.database.ServerValue.TIMESTAMP
+        };
+        const ref = db.ref('loanBookingConsents/' + accNo + '/' + id);
+        const exists = await ref.once('value');
+        if (exists.exists()) throw new Error('You have already responded to this request.');
+        await ref.set(result);
+        closeModal('modal-customer-booking');
+        selectedCustomerBookingRequestId = '';
+        Util.toast(confirmed ? 'Your verified authorization was recorded. The administrator can now continue.' : 'Request declined. No loan application was authorized.', confirmed ? 'success' : 'info');
+        // Do not erase the admin request, historical records, or interest settings.
+        customerBookingConsentCache[id] = result;
+        renderCustomerBookingRequests();
+    } catch (e) { Util.toast(e.message || 'Could not record your response.', 'error'); }
+    finally { if (btn) btn.disabled = false; }
+}
+async function validateBookingConsentForSubmission() {
+    if (!isAdminBookingSession() || !consumerBookingEnabled || !consumerBookingTarget || !consumerBookingRequestId || !consumerBookingApproved) {
+        throw new Error('Customer identity and authorization must be verified before submission.');
+    }
+    const {accNo, googleUid, email} = consumerBookingTarget;
+    if (!bookingAccountIsValid(accNo) || document.getElementById('bookingAccountNumber').value.trim() !== accNo) throw new Error('The customer account number changed.');
+    const [recordSnap, requestSnap, consentSnap] = await Promise.all([
+        db.ref('users/' + accNo).once('value'),
+        db.ref('loanBookingRequests/' + accNo + '/' + consumerBookingRequestId).once('value'),
+        db.ref('loanBookingConsents/' + accNo + '/' + consumerBookingRequestId).once('value')
+    ]);
+    const record = recordSnap.val() || {}, request = requestSnap.val() || {}, consent = consentSnap.val() || {};
+    if (!recordSnap.exists() || String(record.googleUid) !== googleUid || normalizedBookingEmail(record.googleEmail || record.email) !== email) throw new Error('Customer account no longer matches. Fetch it again.');
+    if (!requestSnap.exists() || request.status !== 'pending' || request.adminUid !== getFirebaseUid() || request.customerUid !== googleUid || Number(request.expiresAt) <= Date.now()) throw new Error('Booking authorization request is invalid or expired.');
+    if (consent.confirmed !== true || consent.emailVerified !== true || consent.customerUid !== googleUid || !Number.isFinite(Number(consent.confirmedAt))) throw new Error('Customer has not completed verified authorization.');
+    if (document.getElementById('appFullName').value.trim() !== String(record.fullName || '') || normalizedBookingEmail(document.getElementById('appEmail').value) !== email) throw new Error('Applicant identity differs from the verified account.');
+    return {accNo, customerUid:googleUid, confirmedAt:consent.confirmedAt};
 }
 
 /* ==========================================================================

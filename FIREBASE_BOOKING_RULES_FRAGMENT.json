@@ -1,0 +1,24 @@
+{
+  "adminAuthUids": {
+    ".read": false,
+    ".write": false
+  },
+  "loanBookingRequests": {
+    "$accountNo": {
+      ".read": "auth != null && (root.child('adminAuthUids').child(auth.uid).val() === true || root.child('users').child($accountNo).child('googleUid').val() === auth.uid)",
+      "$requestId": {
+        ".write": "auth != null && root.child('adminAuthUids').child(auth.uid).val() === true && ((!data.exists() && newData.child('status').val() === 'pending' && newData.child('adminUid').val() === auth.uid && newData.child('customerUid').val() === root.child('users').child($accountNo).child('googleUid').val() && newData.child('accNo').val() === $accountNo && newData.child('expiresAt').val() > now && newData.child('expiresAt').val() <= now + 90000000) || (data.exists() && data.child('status').val() === 'pending' && newData.child('status').val() === 'completed' && data.child('adminUid').val() === auth.uid && newData.child('adminUid').val() === data.child('adminUid').val() && newData.child('customerUid').val() === data.child('customerUid').val() && newData.child('customerEmail').val() === data.child('customerEmail').val() && newData.child('accNo').val() === data.child('accNo').val() && newData.child('expiresAt').val() === data.child('expiresAt').val() && root.child('loanBookingConsents').child($accountNo).child($requestId).child('confirmed').val() === true && root.child('loanBookingConsents').child($accountNo).child($requestId).child('customerUid').val() === data.child('customerUid').val()))",
+        ".validate": "newData.hasChildren(['accNo','adminUid','customerUid','customerEmail','customerName','type','status','createdAt','expiresAt']) && newData.child('customerEmail').isString() && newData.child('customerName').isString() && newData.child('createdAt').isNumber() && newData.child('expiresAt').isNumber()"
+      }
+    }
+  },
+  "loanBookingConsents": {
+    "$accountNo": {
+      ".read": "auth != null && (root.child('adminAuthUids').child(auth.uid).val() === true || root.child('users').child($accountNo).child('googleUid').val() === auth.uid)",
+      "$requestId": {
+        ".write": "auth != null && !data.exists() && root.child('users').child($accountNo).child('googleUid').val() === auth.uid && root.child('loanBookingRequests').child($accountNo).child($requestId).child('customerUid').val() === auth.uid && root.child('loanBookingRequests').child($accountNo).child($requestId).child('status').val() === 'pending' && root.child('loanBookingRequests').child($accountNo).child($requestId).child('expiresAt').val() > now && auth.token.email === root.child('loanBookingRequests').child($accountNo).child($requestId).child('customerEmail').val() && newData.child('customerUid').val() === auth.uid && newData.child('confirmed').isBoolean() && newData.child('emailVerified').val() === newData.child('confirmed').val() && (!newData.child('confirmed').val() || auth.token.email_verified === true)",
+        ".validate": "newData.hasChildren(['customerUid','confirmed','emailVerified','confirmedAt']) && newData.child('confirmedAt').isNumber() && newData.child('confirmedAt').val() <= now && newData.child('confirmedAt').val() > 0"
+      }
+    }
+  }
+}

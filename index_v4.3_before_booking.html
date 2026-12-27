@@ -7,7 +7,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>PlaycodeX Finance | Modern Lending Portal</title>
+<title>PlaycodeX Finance — Secure Loan Application</title>
 <meta name="theme-color" content="#0d1b2f">
 <meta name="description" content="PlaycodeX Finance — loan applications, transparent fee estimates and repayment tracking.">
 
@@ -2845,6 +2845,64 @@ select.form-control option{background:#FFF;color:#1E2E46}
  #screen-login .auth-title{font-size:27px}
  #screen-login .auth-sub{font-size:12px;line-height:1.65;margin-bottom:23px}
 }
+
+/* ================================================================
+   V4.3 GUARDIAN-REVIEW UI & MONTHLY EMI HERO
+   Frontend-only changes: existing Firebase paths and financial data stay intact.
+   ================================================================ */
+#guardianBlock[hidden]{display:none!important}
+#guardianBlock.guardian-review-card{margin:20px 0 26px;padding:22px;border:1px solid #BFD5F2;border-radius:17px;background:linear-gradient(145deg,#F3F8FF,#FFFFFF);box-shadow:0 7px 24px rgba(26,80,160,.045)}
+.guardian-review-heading{display:flex;gap:14px;align-items:flex-start;margin-bottom:19px;padding-bottom:17px;border-bottom:1px solid #DBE8F8}
+.guardian-review-icon{width:43px;height:43px;flex:0 0 43px;display:flex;align-items:center;justify-content:center;color:#2467CE;border:1px solid #CFE0F9;background:#E7F0FF;border-radius:13px}
+.guardian-review-icon .material-symbols-rounded{font-size:23px}
+.guardian-review-eyebrow{display:block;margin:2px 0 4px;color:#2563B8;text-transform:uppercase;letter-spacing:.11em;font-size:9px;font-weight:800}
+.guardian-review-heading h3{font-size:18px;color:#172D50;letter-spacing:-.025em;line-height:1.3}
+.guardian-review-heading p{font-size:12px;color:#627995;line-height:1.65;margin-top:7px;max-width:510px}
+.guardian-review-card .form-group{margin-bottom:14px}
+.guardian-review-card .form-row .form-group{margin-bottom:0}
+.input-helper{color:#8295AA;font-size:10.5px;line-height:1.5;margin-top:6px}
+.field-error-inline{font-size:11.5px;color:#BD3149;line-height:1.4;margin-top:7px;font-weight:600}
+.form-group.invalid .form-control{background:#FFF5F7!important;border:1px solid #E18A9C!important;box-shadow:0 0 0 3px rgba(227,68,105,.07)}
+.form-group.invalid .form-label{color:#B34258}
+.emi-feature-card{position:relative;overflow:hidden;margin:17px 0 15px;padding:26px 29px 23px;border-radius:20px;color:#FFF;background:linear-gradient(125deg,#103877 0%,#1958B2 58%,#2675DC 100%);box-shadow:0 15px 40px rgba(25,81,169,.18)}
+.emi-feature-card::after{content:'';position:absolute;width:280px;height:280px;border:1px solid rgba(255,255,255,.11);border-radius:50%;right:-100px;top:-140px;box-shadow:0 0 0 50px rgba(255,255,255,.022),0 0 0 98px rgba(255,255,255,.013);pointer-events:none}
+.emi-feature-top{display:flex;justify-content:space-between;align-items:center;gap:12px;position:relative;z-index:1}
+.emi-feature-eyebrow{display:flex;align-items:center;gap:8px;color:#C0DDFF;font-size:10px;font-weight:800;letter-spacing:.15em}
+.emi-feature-indicator{display:block;height:7px;width:7px;border-radius:50%;background:#5EE2BC;box-shadow:0 0 0 4px rgba(94,226,188,.11)}
+.emi-feature-estimate{display:flex;align-items:center;gap:5px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.18);border-radius:100px;padding:5px 10px;font-size:10px;font-weight:650;color:#E4F2FF}
+.emi-feature-estimate .material-symbols-rounded{font-size:14px}
+.emi-feature-card h3{color:#FFF;font-size:17px;font-weight:600;letter-spacing:0;margin-top:20px;position:relative;z-index:1}
+.emi-feature-amount-line{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin-top:7px;position:relative;z-index:1}
+.emi-feature-amount{font-family:var(--f-display);font-weight:800;letter-spacing:-.055em;line-height:1.05;font-size:clamp(40px,5.3vw,60px);color:#FFF;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.emi-feature-per{color:#C5DEFC;font-size:14px;font-weight:500;white-space:nowrap}
+.emi-feature-hint{font-size:11.5px;color:#D8E9FF;line-height:1.6;min-height:18px;margin-top:11px;max-width:550px;position:relative;z-index:1}
+.emi-feature-meta{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:22px;padding-top:17px;border-top:1px solid rgba(228,241,255,.24);position:relative;z-index:1}
+.emi-feature-meta>div{min-width:0;display:flex;flex-direction:column;gap:5px}
+.emi-feature-meta span{font-size:9px;letter-spacing:.11em;font-weight:750;color:#A9C9F1}
+.emi-feature-meta strong{font-size:13.5px;font-weight:750;color:#FFF;overflow-wrap:anywhere}
+#screen-application .receipt{margin-bottom:12px}
+#screen-application .receipt-row:last-child{font-weight:750}
+@media(max-width:600px){
+ #guardianBlock.guardian-review-card{padding:17px 15px;margin:16px 0 22px;border-radius:14px}
+ .guardian-review-heading{gap:11px;padding-bottom:14px;margin-bottom:17px}
+ .guardian-review-icon{width:37px;height:37px;flex-basis:37px}
+ .guardian-review-heading h3{font-size:16px}
+ .guardian-review-heading p{font-size:11px}
+ .guardian-review-card .form-row{grid-template-columns:1fr;gap:14px}
+ .emi-feature-card{padding:21px 19px 19px;margin:13px 0;border-radius:16px}
+ .emi-feature-card h3{font-size:15.5px;margin-top:18px}
+ .emi-feature-amount{font-size:clamp(37px,9.6vw,52px)}
+ .emi-feature-per{font-size:12px}
+ .emi-feature-meta{gap:8px;margin-top:19px;padding-top:15px}
+ .emi-feature-meta strong{font-size:11.5px}
+ .emi-feature-meta span{font-size:8px;letter-spacing:.055em}
+ .emi-feature-eyebrow{font-size:8.5px;letter-spacing:.1em}
+ .emi-feature-estimate{padding:4px 7px;font-size:9px}
+}
+@media(max-width:355px){
+ .emi-feature-meta{grid-template-columns:repeat(2,minmax(0,1fr));row-gap:13px}
+ .emi-feature-amount{font-size:36px}
+}
 </style>
 </head>
 <body>
@@ -3235,7 +3293,8 @@ select.form-control option{background:#FFF;color:#1E2E46}
                 <div class="form-row">
                     <div class="form-group">
                         <label class="form-label">Age <span class="req">*</span></label>
-                        <input type="number" id="appAge" class="form-control" min="18" max="99" placeholder="e.g. 24" oninput="handleAgeChange()">
+                        <input type="number" id="appAge" class="form-control" min="16" max="99" step="1" inputmode="numeric" aria-controls="guardianBlock" aria-describedby="appAgeHint" placeholder="e.g. 24" oninput="handleAgeChange()">
+                        <div class="input-helper" id="appAgeHint">Ages 16–17: parent or legal guardian details are required for review.</div>
                     </div>
                     <div class="form-group">
                         <label class="form-label">Mobile Number <span class="req">*</span></label>
@@ -3245,6 +3304,42 @@ select.form-control option{background:#FFF;color:#1E2E46}
                         </div>
                     </div>
                 </div>
+
+                <section class="guardian-review-card" id="guardianBlock" hidden aria-labelledby="guardianSectionTitle">
+                    <div class="guardian-review-heading">
+                        <div class="guardian-review-icon"><span class="material-symbols-rounded" aria-hidden="true">family_restroom</span></div>
+                        <div>
+                            <span class="guardian-review-eyebrow">Guardian-assisted application</span>
+                            <h3 id="guardianSectionTitle">Parent or guardian details</h3>
+                            <p>Required for applicants aged 16–17. These details are collected for eligibility review; they do not grant loan approval or replace necessary legal authorization.</p>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label">Parent / Guardian Full Name <span class="req">*</span></label>
+                        <div class="input-shell">
+                            <span class="material-symbols-rounded input-icon">escalator_warning</span>
+                            <input type="text" id="appGuardianName" class="form-control has-icon" placeholder="Name as on ID" autocomplete="name">
+                        </div>
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label class="form-label">Guardian Email <span class="req">*</span></label>
+                            <div class="input-shell">
+                                <span class="material-symbols-rounded input-icon">mail</span>
+                                <input type="email" id="appGuardianEmail" class="form-control has-icon" placeholder="guardian@example.com" autocomplete="email">
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Guardian Contact No. <span class="req">*</span></label>
+                            <div class="input-shell">
+                                <span class="input-prefix">+91</span>
+                                <input type="tel" id="appGuardianPhone" class="form-control has-prefix" inputmode="numeric" maxlength="10" placeholder="10-digit number" autocomplete="tel-national">
+                            </div>
+                        </div>
+                    </div>
+                </section>
 
                 <div class="form-group">
                     <label class="form-label">Email Address <span class="req">*</span></label>
@@ -3259,42 +3354,6 @@ select.form-control option{background:#FFF;color:#1E2E46}
                     <textarea id="appAddress" class="form-control" rows="2" placeholder="House / Street / City / State / PIN"></textarea>
                 </div>
 
-                <div class="conditional-block" id="guardianBlock" style="display:none">
-                    <div class="minor-alert">
-                        <span class="material-symbols-rounded">warning</span>
-                        <div>
-                            <div class="minor-alert-title">Applicant is a Minor</div>
-                            <div class="minor-alert-text">
-                                Since the declared age is below 18, a parent or legal guardian must co-sign this contract. Guardian name, email and contact number are mandatory.
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="form-group">
-                        <label class="form-label">Parent / Guardian Full Name <span class="req">*</span></label>
-                        <div class="input-shell">
-                            <span class="material-symbols-rounded input-icon">escalator_warning</span>
-                            <input type="text" id="appGuardianName" class="form-control has-icon" placeholder="Legal guardian name">
-                        </div>
-                    </div>
-
-                    <div class="form-row">
-                        <div class="form-group">
-                            <label class="form-label">Guardian Email <span class="req">*</span></label>
-                            <div class="input-shell">
-                                <span class="material-symbols-rounded input-icon">mail</span>
-                                <input type="email" id="appGuardianEmail" class="form-control has-icon" placeholder="guardian@example.com">
-                            </div>
-                        </div>
-                        <div class="form-group">
-                            <label class="form-label">Guardian Contact No. <span class="req">*</span></label>
-                            <div class="input-shell">
-                                <span class="input-prefix">+91</span>
-                                <input type="tel" id="appGuardianPhone" class="form-control has-prefix" maxlength="10" placeholder="10-digit number">
-                            </div>
-                        </div>
-                    </div>
-                </div>
 
                 <button class="btn btn-primary btn-lg btn-block mt-4" onclick="proceedToStep(2)">
                     Continue to Security
@@ -3365,6 +3424,23 @@ select.form-control option{background:#FFF;color:#1E2E46}
                 </div>
 
                 <div class="fee-live-status" id="feeLiveStatus" data-state="loading"><span class="material-symbols-rounded">sync</span><span>Checking the latest processing fee…</span></div>
+                <section class="emi-feature-card" aria-labelledby="estimatedEmiHeading">
+                    <div class="emi-feature-top">
+                        <span class="emi-feature-eyebrow"><span class="emi-feature-indicator"></span> LOAN REPAYMENT PREVIEW</span>
+                        <span class="emi-feature-estimate"><span class="material-symbols-rounded" aria-hidden="true">verified</span> Estimate</span>
+                    </div>
+                    <h3 id="estimatedEmiHeading">Estimated monthly EMI</h3>
+                    <div class="emi-feature-amount-line">
+                        <strong id="recEmi" class="emi-feature-amount" aria-live="polite" aria-atomic="true">—</strong>
+                        <span class="emi-feature-per">/ month</span>
+                    </div>
+                    <p class="emi-feature-hint" id="emiPreviewHint">Enter the amount and select a tenure to see your estimate.</p>
+                    <div class="emi-feature-meta">
+                        <div><span>INTEREST RATE</span><strong id="emiRatePreview">—</strong></div>
+                        <div><span>TENURE</span><strong id="emiTenurePreview">—</strong></div>
+                        <div><span>FEE COLLECTION</span><strong id="emiModePreview">Upfront</strong></div>
+                    </div>
+                </section>
                 <div class="receipt">
                     <div class="receipt-row">
                         <span>Principal Amount</span>
@@ -3383,10 +3459,6 @@ select.form-control option{background:#FFF;color:#1E2E46}
                         <span class="rc-val" id="recFee">₹249</span>
                     </div>
                     <div class="receipt-row">
-                        <span>Estimated monthly instalment (EMI)</span>
-                        <span class="rc-val" id="recEmi">₹0</span>
-                    </div>
-                    <div class="receipt-row">
                         <span>Total payable (including fee)</span>
                         <span class="rc-val" id="recTotal">₹0</span>
                     </div>
@@ -3398,7 +3470,7 @@ select.form-control option{background:#FFF;color:#1E2E46}
                     <div>
                         <strong>Loan terms & repayment information</strong><br>
                         • EMI estimates depend on your selected rate and tenure.<br>
-                        • Final approval and repayment terms are confirmed after review.<br>
+                        • Estimates are indicative and not an offer of credit.<br>
                         • Review all fees and the repayment schedule before accepting an offer.
                     </div>
                 </div>
@@ -5306,7 +5378,10 @@ function startLoanFlow(type) {
     document.getElementById('appGuardianName').value = '';
     document.getElementById('appGuardianEmail').value = '';
     document.getElementById('appGuardianPhone').value = '';
+    document.getElementById('guardianBlock').hidden = true;
     document.getElementById('guardianBlock').classList.remove('open');
+    ['appFullName','appAge','appPhone','appEmail','appAddress','appGuardianName','appGuardianEmail','appGuardianPhone']
+        .forEach(id => setFieldInvalid(id, false));
     document.getElementById('appMaxLimit').innerText = getCreditLimit().toLocaleString('en-IN');
 
     appSelectedTenure = null;
@@ -5369,52 +5444,81 @@ function selectFeeMode(mode, el) {
 function handleAgeChange() {
     const ageInput = document.getElementById('appAge');
     const block = document.getElementById('guardianBlock');
-    const age = parseInt(ageInput.value, 10);
-    if (!isNaN(age) && age > 0 && age < 18) {
-        block.classList.add('open');
-    } else {
-        block.classList.remove('open');
-        document.getElementById('appGuardianName').value = '';
-        document.getElementById('appGuardianEmail').value = '';
-        document.getElementById('appGuardianPhone').value = '';
-    }
+    if (!ageInput || !block) return;
+    const value = ageInput.value.trim();
+    const age = Number(value);
+    const requiresGuardian = value !== '' && Number.isInteger(age) && age >= 16 && age < 18;
+    block.hidden = !requiresGuardian;
+    block.classList.toggle('open', requiresGuardian);
+    ageInput.setAttribute('aria-expanded', String(requiresGuardian));
+    setFieldInvalid('appAge', false);
+    // Keep typed guardian data during editing; only include it in a 16–17 application.
 }
 
-function setFieldInvalid(id, invalid) {
+function setFieldInvalid(id, invalid, message = '') {
     const el = document.getElementById(id);
     if (!el) return;
     const group = el.closest('.form-group');
-    if (group) group.classList.toggle('invalid', !!invalid);
+    if (!group) return;
+    group.classList.toggle('invalid', !!invalid);
+    if (invalid) el.setAttribute('aria-invalid', 'true');
+    else el.removeAttribute('aria-invalid');
+    let hint = group.querySelector('.field-error-inline');
+    if (invalid && message) {
+        if (!hint) {
+            hint = document.createElement('p');
+            hint.className = 'field-error-inline';
+            hint.setAttribute('role', 'alert');
+            group.appendChild(hint);
+        }
+        hint.textContent = message;
+    } else if (hint) {
+        hint.remove();
+    }
 }
 
 function proceedToStep(num) {
     if (num === 2) {
         const name = document.getElementById('appFullName').value.trim();
         const ageRaw = document.getElementById('appAge').value.trim();
-        const age = parseInt(ageRaw, 10);
+        const age = Number(ageRaw);
+        const ageIsValid = ageRaw !== '' && Number.isInteger(age) && age >= 16 && age <= 99;
         const phone = document.getElementById('appPhone').value.trim();
         const email = document.getElementById('appEmail').value.trim();
         const address = document.getElementById('appAddress').value.trim();
+        const issues = [];
 
-        let ok = true;
         ['appFullName','appAge','appPhone','appEmail','appAddress','appGuardianName','appGuardianEmail','appGuardianPhone']
             .forEach(id => setFieldInvalid(id, false));
+        handleAgeChange();
+        function requireField(id, valid, message) {
+            if (valid) return;
+            setFieldInvalid(id, true, message);
+            issues.push({id, message});
+        }
+        requireField('appFullName', name.length >= 3, 'Enter your full legal name.');
+        requireField('appAge', ageIsValid, 'Enter an age between 16 and 99. Applicants aged 16–17 need guardian review.');
+        requireField('appPhone', Util.validatePhone(phone), 'Enter a valid 10-digit mobile number.');
+        requireField('appEmail', Util.validateEmail(email), 'Enter a valid email address.');
+        requireField('appAddress', address.length >= 8, 'Enter a complete residential address.');
 
-        if (name.length < 3) { setFieldInvalid('appFullName', true); Util.toast('Please enter your full legal name.', 'error'); ok = false; }
-        if (isNaN(age) || age < 18 || age > 99) { setFieldInvalid('appAge', true); Util.toast('Applicants must be at least 18 years old.', 'error'); ok = false; }
-        if (!Util.validatePhone(phone)) { setFieldInvalid('appPhone', true); Util.toast('Enter a valid 10-digit mobile number.', 'error'); ok = false; }
-        if (!Util.validateEmail(email)) { setFieldInvalid('appEmail', true); Util.toast('Enter a valid email address.', 'error'); ok = false; }
-        if (address.length < 8) { setFieldInvalid('appAddress', true); Util.toast('Please enter a complete residential address.', 'error'); ok = false; }
-
-        if (!isNaN(age) && age < 18 && age >= 16) {
+        if (ageIsValid && age < 18) {
             const gName = document.getElementById('appGuardianName').value.trim();
             const gEmail = document.getElementById('appGuardianEmail').value.trim();
             const gPhone = document.getElementById('appGuardianPhone').value.trim();
-            if (gName.length < 3) { setFieldInvalid('appGuardianName', true); Util.toast('Guardian full name is required for minor applicants.', 'error'); ok = false; }
-            if (!Util.validateEmail(gEmail)) { setFieldInvalid('appGuardianEmail', true); Util.toast('A valid guardian email is required.', 'error'); ok = false; }
-            if (!Util.validatePhone(gPhone)) { setFieldInvalid('appGuardianPhone', true); Util.toast('A valid 10-digit guardian contact number is required.', 'error'); ok = false; }
+            requireField('appGuardianName', gName.length >= 3, 'Parent or guardian full legal name is required.');
+            requireField('appGuardianEmail', Util.validateEmail(gEmail), 'Enter a valid guardian email address.');
+            requireField('appGuardianPhone', Util.validatePhone(gPhone), 'Enter a valid 10-digit guardian contact number.');
         }
-        if (!ok) return;
+        if (issues.length) {
+            const first = document.getElementById(issues[0].id);
+            if (first) {
+                first.scrollIntoView({behavior: 'smooth', block: 'center'});
+                first.focus({preventScroll: true});
+            }
+            Util.toast(issues.length === 1 ? issues[0].message : `Please correct ${issues.length} highlighted fields.`, 'error');
+            return;
+        }
     }
 
     document.querySelectorAll('.step').forEach((el, i) => {
@@ -5428,6 +5532,7 @@ function proceedToStep(num) {
 
     const stepper = document.getElementById('appStepper');
     if (stepper) stepper.dataset.progress = num;
+    if (sec) sec.scrollIntoView({behavior:'smooth',block:'start'});
 }
 
 async function verifyFormPIN() {
@@ -5470,7 +5575,7 @@ function selectTenure(months, cardEl) {
 
 function calcEMI() {
     const amount = Number(document.getElementById('appAmount')?.value || 0);
-    const labels = { recFee: '—', recEmi: '₹0', recInterest: '₹0', recSubtotal: '₹0', recPrincipal: '₹0', recTotal: '₹0' };
+    const labels = { recFee: '—', recEmi: '—', recInterest: '₹0', recSubtotal: '₹0', recPrincipal: '₹0', recTotal: '₹0' };
     const feeLabel = document.getElementById('recFeeLabel');
     if (feeLabel) feeLabel.textContent = appFeeMode === 'emi' ? 'Processing fee (spread across EMIs)' : 'Processing fee (paid upfront)';
     const sumNote = document.getElementById('calcSummaryNote');
@@ -5503,6 +5608,21 @@ function calcEMI() {
         const el = document.getElementById(id);
         if (el) el.textContent = value;
     }
+    const ratePreview = document.getElementById('emiRatePreview');
+    const tenurePreview = document.getElementById('emiTenurePreview');
+    const modePreview = document.getElementById('emiModePreview');
+    const emiHint = document.getElementById('emiPreviewHint');
+    const ready = Number.isFinite(result.emi) && result.emi > 0;
+    if (ratePreview) ratePreview.textContent = interestRatesLoaded && Number.isFinite(rate) && rate >= 0 && Number.isInteger(tenure) && tenure > 0 ? `${rate.toFixed(2)}% p.a.` : '—';
+    if (tenurePreview) tenurePreview.textContent = Number.isInteger(tenure) && tenure > 0 ? `${tenure} months` : '—';
+    if (modePreview) modePreview.textContent = appFeeMode === 'emi' ? 'With EMI' : 'Upfront';
+    if (emiHint) emiHint.textContent = !processingFeeLoaded || !interestRatesLoaded
+        ? 'Loading the saved loan rates and processing fee…'
+        : ready
+            ? appFeeMode === 'emi'
+                ? 'Includes the processing fee divided across instalments. Final terms are subject to review.'
+                : 'Processing fee is separate and not included in this monthly amount. Final terms are subject to review.'
+            : 'Enter the loan amount and select a tenure to see your monthly estimate.';
     updateConfigHealth();
     return result;
 }
@@ -5520,6 +5640,25 @@ function getFirebaseUid() {
 }
 
 async function deploySmartContract() {
+    // Final client-side eligibility check; Firebase security rules/server validation must also enforce this.
+    const applicantAgeRaw = document.getElementById('appAge').value.trim();
+    const applicantAge = Number(applicantAgeRaw);
+    const requiresGuardian = applicantAgeRaw !== '' && Number.isInteger(applicantAge) && applicantAge >= 16 && applicantAge < 18;
+    if (applicantAgeRaw === '' || !Number.isInteger(applicantAge) || applicantAge < 16 || applicantAge > 99) {
+        Util.toast('Please provide a valid applicant age (16–99).', 'error');
+        proceedToStep(1);
+        return;
+    }
+    if (requiresGuardian && (
+        document.getElementById('appGuardianName').value.trim().length < 3 ||
+        !Util.validateEmail(document.getElementById('appGuardianEmail').value.trim()) ||
+        !Util.validatePhone(document.getElementById('appGuardianPhone').value.trim())
+    )) {
+        Util.toast('Guardian details must be completed for an applicant aged 16–17.', 'error');
+        proceedToStep(1);
+        handleAgeChange();
+        return;
+    }
     const amountInput = document.getElementById('appAmount');
     const amount = Number.parseFloat(amountInput ? amountInput.value : 0);
 
@@ -6419,6 +6558,12 @@ async function saveAdminConfig() {
    BOOT
    ========================================================================== */
 document.addEventListener('DOMContentLoaded', () => {
+    // Clear field-level errors as soon as the applicant edits the field.
+    document.querySelectorAll('#sec-1 input, #sec-1 textarea').forEach(field => {
+        field.addEventListener('input', () => {
+            if (field.id && field.id !== 'appAge') setFieldInvalid(field.id, false);
+        });
+    });
     navigate('login');
     toggleLoginMode('options');
 
