@@ -2423,6 +2423,30 @@ function renderAdminLedger() {
             </tr>`;
     }).join('');
 }
+function financeApprovalErrorDetails(err){
+    const code=String(err?.code||'').toLowerCase();
+    if(code.includes('permission-denied'))return 'This Firebase login is not in the adminAuthUids allowlist. Add its Firebase Authentication UID in Realtime Database using the Firebase Console.';
+    if(code.includes('unauthenticated'))return 'Firebase login expired. Please sign in again.';
+    if(code.includes('not-found'))return 'Finance Cloud Functions are not deployed in asia-south1. Deploy the shared backend from the ZIP.';
+    if(code.includes('failed-precondition'))return String(err?.message||'Loan is not eligible, linked customer UID is missing, or funds were already processed.');
+    if(code.includes('internal'))return 'The finance backend returned an internal error. Check Firebase Functions logs and the configured adminAuthUids; no approval has been confirmed.';
+    if(code.includes('unavailable')||code.includes('deadline-exceeded'))return 'Finance backend unavailable. Verify deployment in asia-south1 and try again.';
+    return String(err?.message||'Unable to process loan decision.');
+}
+async function financeApprovalHealthHint(){
+    try {
+        const health=await firebase.app().functions('asia-south1').httpsCallable('financeHealthCheck')({});
+        const result=health.data||{};
+        if(result.deployed&&result.adminAuthorized===false)return ' Backend check: current Firebase UID is not authorized in adminAuthUids.';
+        if(result.deployed)return ' Backend connected; check Functions logs for the failing loan validation.';
+    }catch(e){
+        const code=String(e?.code||'').toLowerCase();
+        if(code.includes('not-found'))return ' Finance backend health check not deployed; deploy updated Cloud Functions.';
+        if(code.includes('unauthenticated'))return ' Firebase session is not authenticated.';
+        return ' Backend health check also failed ('+(code||'connection error')+').';
+    }
+    return '';
+}
 async function adminStateUpdate(key, state) {
     if (!activeUser || String(activeUser.role || '').toLowerCase() !== 'admin' || !auth.currentUser) {
         return Util.toast('Authorized admin sign-in required.', 'error');
@@ -2444,7 +2468,8 @@ async function adminStateUpdate(key, state) {
         if (typeof fetchAdminLedger === 'function') fetchAdminLedger();
     } catch (err) {
         console.error('Financial approval failed', err);
-        Util.toast('Loan decision failed: ' + (err.message || err), 'error');
+        const diagnostic = await financeApprovalHealthHint();
+        Util.toast('Loan decision failed: ' + financeApprovalErrorDetails(err) + diagnostic, 'error');
     } finally {
         Util.hideLoad();
     }
