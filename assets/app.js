@@ -2424,52 +2424,31 @@ function renderAdminLedger() {
     }).join('');
 }
 function financeApprovalErrorDetails(err){
-    const code=String(err?.code||'').toLowerCase();
-    if(code.includes('permission-denied'))return 'This Firebase login is not in the adminAuthUids allowlist. Add its Firebase Authentication UID in Realtime Database using the Firebase Console.';
-    if(code.includes('unauthenticated'))return 'Firebase login expired. Please sign in again.';
-    if(code.includes('not-found'))return 'Finance Cloud Functions are not deployed in asia-south1. Deploy the shared backend from the ZIP.';
-    if(code.includes('failed-precondition'))return String(err?.message||'Loan is not eligible, linked customer UID is missing, or funds were already processed.');
-    if(code.includes('internal'))return 'The finance backend returned an internal error. Check Firebase Functions logs and the configured adminAuthUids; no approval has been confirmed.';
-    if(code.includes('unavailable')||code.includes('deadline-exceeded'))return 'Finance backend unavailable. Verify deployment in asia-south1 and try again.';
-    return String(err?.message||'Unable to process loan decision.');
-}
-async function financeApprovalHealthHint(){
-    try {
-        const health=await firebase.app().functions('asia-south1').httpsCallable('financeHealthCheck')({});
-        const result=health.data||{};
-        if(result.deployed&&result.adminAuthorized===false)return ' Backend check: current Firebase UID is not authorized in adminAuthUids.';
-        if(result.deployed)return ' Backend connected; check Functions logs for the failing loan validation.';
-    }catch(e){
-        const code=String(e?.code||'').toLowerCase();
-        if(code.includes('not-found'))return ' Finance backend health check not deployed; deploy updated Cloud Functions.';
-        if(code.includes('unauthenticated'))return ' Firebase session is not authenticated.';
-        return ' Backend health check also failed ('+(code||'connection error')+').';
-    }
-    return '';
+    const code = String(err?.code || '').toLowerCase();
+    const message = String(err?.message || err || 'Unable to process loan decision.');
+    if (code.includes('permission-denied')) return 'Firebase database permission denied. Verify your admin access and database rules.';
+    if (code.includes('network') || code.includes('disconnected')) return 'Firebase Realtime Database connection interrupted. Please reconnect and retry.';
+    return message;
 }
 async function adminStateUpdate(key, state) {
     if (!activeUser || String(activeUser.role || '').toLowerCase() !== 'admin' || !auth.currentUser) {
         return Util.toast('Authorized admin sign-in required.', 'error');
     }
-    const id = String(key || '').trim();
-    if (!/^LN[A-Za-z0-9_-]{4,40}$/.test(id)) return Util.toast('Invalid loan number.', 'error');
+    const id = String(key || '').trim().toUpperCase();
+    if (!/^LN[A-Z0-9_-]{4,40}$/.test(id)) return Util.toast('Invalid loan number.', 'error');
     if (state !== 'Approved' && state !== 'Rejected') return Util.toast('Invalid loan action.', 'error');
-    Util.showLoad(state === 'Approved' ? 'Approving loan and crediting customer wallet' : 'Recording loan decision');
+    if (state === 'Approved' && !window.confirm('Approve this loan and add the principal to the customer PlaycodeX wallet? Check loan details first.')) return;
+    Util.showLoad(state === 'Approved' ? 'Checking loan and crediting wallet' : 'Recording loan decision');
     try {
-        if (!firebase.functions) throw new Error('Firebase Functions SDK is not loaded.');
-        const fn = firebase.app().functions('asia-south1').httpsCallable(
-            state === 'Approved' ? 'financeApproveAndCredit' : 'financeDeclineLoan'
-        );
-        const response = await fn({ loanId: id });
-        const result = response.data || {};
+        const name = state === 'Approved' ? 'financeApproveAndCredit' : 'financeDeclineLoan';
+        const result = await FinanceRTDB.call(name, {loanId:id}, {accountNo:String(activeUser.accNo||'')});
         Util.toast(state === 'Approved'
-            ? ('Loan approved; ' + Util.formatINR(result.amount || 0) + ' credited to the PlaycodeX wallet. Reference: ' + (result.transactionId || id))
-            : 'Loan declined and customer notified.', 'success');
+          ? ('Loan approved; ' + Util.formatINR(result.amount || 0) + ' added to PlaycodeX wallet. Reference: ' + (result.transactionId || id))
+          : 'Loan declined; customer notification saved.', 'success');
         if (typeof fetchAdminLedger === 'function') fetchAdminLedger();
     } catch (err) {
-        console.error('Financial approval failed', err);
-        const diagnostic = await financeApprovalHealthHint();
-        Util.toast('Loan decision failed: ' + financeApprovalErrorDetails(err) + diagnostic, 'error');
+        console.error('Realtime Database loan approval failed:', err);
+        Util.toast('Loan decision failed: ' + financeApprovalErrorDetails(err), 'error');
     } finally {
         Util.hideLoad();
     }
