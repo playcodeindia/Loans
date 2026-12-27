@@ -2424,30 +2424,29 @@ function renderAdminLedger() {
     }).join('');
 }
 async function adminStateUpdate(key, state) {
-    if (!activeUser || String(activeUser.role || "").toLowerCase() !== "admin" || !auth.currentUser) return Util.toast("Admin authorization required.", "error");
-    Util.showLoad('Synchronising state');
+    if (!activeUser || String(activeUser.role || '').toLowerCase() !== 'admin' || !auth.currentUser) {
+        return Util.toast('Authorized admin sign-in required.', 'error');
+    }
+    const id = String(key || '').trim();
+    if (!/^LN[A-Za-z0-9_-]{4,40}$/.test(id)) return Util.toast('Invalid loan number.', 'error');
+    if (state !== 'Approved' && state !== 'Rejected') return Util.toast('Invalid loan action.', 'error');
+    Util.showLoad(state === 'Approved' ? 'Approving loan and crediting customer wallet' : 'Recording loan decision');
     try {
-        const currentSnap = await db.ref('loans/' + key).once('value');
-        if (!currentSnap.exists()) throw new Error('Loan not found.');
-        const current = currentSnap.val() || {};
-        if (current.status !== 'Pending') throw new Error('This loan is no longer pending review. Refresh the ledger.');
-        const notification = createPlaycodeXNotification(String(current.accNo),
-            state === 'Approved' ? 'Loan approved' : 'Loan application declined',
-            (state === 'Approved' ? 'Your loan has been approved. ' : 'Your loan application was declined. ') +
-            loanTermsNotification(current) + (state === 'Approved' ? ' | Next EMI due ' +
-            (current.nextEmiDate ? new Date(current.nextEmiDate).toLocaleDateString('en-IN') : 'as scheduled') : '') + '.');
-        await db.ref().update({
-            ['loans/' + key + '/status']: state,
-            ['loans/' + key + '/isActive']: state === 'Approved',
-            ['loans/' + key + '/approvedDate']: state === 'Approved' ? new Date().toISOString() : null,
-            [notification.path]: notification.value
-        });
-        Util.hideLoad();
-        Util.toast('Contract marked as ' + state + '. Customer notified.');
+        if (!firebase.functions) throw new Error('Firebase Functions SDK is not loaded.');
+        const fn = firebase.app().functions('asia-south1').httpsCallable(
+            state === 'Approved' ? 'financeApproveAndCredit' : 'financeDeclineLoan'
+        );
+        const response = await fn({ loanId: id });
+        const result = response.data || {};
+        Util.toast(state === 'Approved'
+            ? ('Loan approved; ' + Util.formatINR(result.amount || 0) + ' credited to the PlaycodeX wallet. Reference: ' + (result.transactionId || id))
+            : 'Loan declined and customer notified.', 'success');
+        if (typeof fetchAdminLedger === 'function') fetchAdminLedger();
     } catch (err) {
-        console.error(err);
+        console.error('Financial approval failed', err);
+        Util.toast('Loan decision failed: ' + (err.message || err), 'error');
+    } finally {
         Util.hideLoad();
-        Util.toast('State update failed: ' + (err.message || err), 'error');
     }
 }
 
