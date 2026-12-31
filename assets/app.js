@@ -280,21 +280,44 @@ document.addEventListener('keydown', (e) => {
    PRINT — SINGLE PAGE LANDSCAPE DOSSIER
    ========================================================================== */
 function printDossier() {
-    const modal = document.getElementById('modal-details');
-    if (!modal) return;
+    const dossier = document.getElementById('detailModalBody');
+    if (!dossier || !dossier.innerHTML.trim()) {
+        Util.toast('Open a contract dossier before printing.', 'error');
+        return;
+    }
 
+    // The live details modal is nested under #pcx-root. The previous print
+    // stylesheet hid #pcx-root, accidentally hiding the dossier as well.
+    // Print a read-only snapshot in a direct body child instead.
+    let printable = document.getElementById('pcx-print-document');
+    if (!printable) {
+        printable = document.createElement('main');
+        printable.id = 'pcx-print-document';
+        printable.setAttribute('aria-label', 'Loan contract print document');
+        document.body.appendChild(printable);
+    }
+    printable.innerHTML = dossier.innerHTML;
     document.body.classList.add('print-dossier');
 
+    let cleaned = false;
     const cleanup = () => {
+        if (cleaned) return;
+        cleaned = true;
         document.body.classList.remove('print-dossier');
+        printable.remove();
         window.removeEventListener('afterprint', cleanup);
     };
     window.addEventListener('afterprint', cleanup);
 
-    setTimeout(() => {
-        window.print();
-        setTimeout(cleanup, 4000);
-    }, 80);
+    const readyFonts = document.fonts && document.fonts.ready
+        ? document.fonts.ready.catch(() => {}) : Promise.resolve();
+    readyFonts.then(() => requestAnimationFrame(() => requestAnimationFrame(() => {
+        try { window.print(); }
+        catch (error) {
+            cleanup();
+            Util.toast('Unable to open the print dialog.', 'error');
+        }
+    })));
 }
 
 /* ==========================================================================
@@ -1212,6 +1235,7 @@ function startLoanFlow(type) {
     document.getElementById('appGuardianPhone').value = '';
     document.getElementById('guardianBlock').hidden = true;
     document.getElementById('guardianBlock').classList.remove('open');
+    document.getElementById('appMinorTag').hidden = true;
     ['appFullName','appAge','appPhone','appEmail','appAddress','appGuardianName','appGuardianEmail','appGuardianPhone']
         .forEach(id => setFieldInvalid(id, false));
     document.getElementById('appMaxLimit').innerText = getCreditLimit().toLocaleString('en-IN');
@@ -1282,6 +1306,8 @@ function handleAgeChange() {
     const requiresGuardian = value !== '' && Number.isInteger(age) && age >= 16 && age < 18;
     block.hidden = !requiresGuardian;
     block.classList.toggle('open', requiresGuardian);
+    const minorTag = document.getElementById('appMinorTag');
+    if (minorTag) minorTag.hidden = !requiresGuardian;
     ageInput.setAttribute('aria-expanded', String(requiresGuardian));
     setFieldInvalid('appAge', false);
     // Keep typed guardian data during editing; only include it in a 16–17 application.
@@ -1333,7 +1359,7 @@ function proceedToStep(num) {
             issues.push({id, message});
         }
         requireField('appFullName', name.length >= 3, 'Enter your full legal name.');
-        requireField('appAge', ageIsValid && (!consumerBookingEnabled || age >= 18), consumerBookingEnabled ? 'Admin-assisted loan booking is available for adult applicants only.' : 'Enter an age between 16 and 99. Applicants aged 16–17 need guardian review.');
+        requireField('appAge', ageIsValid, 'Enter an age between 16 and 99.');
         requireField('appPhone', Util.validatePhone(phone), 'Enter a valid 10-digit mobile number.');
         requireField('appEmail', Util.validateEmail(email), 'Enter a valid email address.');
         requireField('appAddress', address.length >= 8, 'Enter a complete residential address.');
@@ -1493,11 +1519,6 @@ async function deploySmartContract() {
         Util.toast('Guardian details must be completed for an applicant aged 16–17.', 'error');
         proceedToStep(1);
         handleAgeChange();
-        return;
-    }
-    if (consumerBookingEnabled && applicantAge < 18) {
-        Util.toast('Admin-assisted booking requires an adult applicant.', 'error');
-        proceedToStep(1);
         return;
     }
     const amountInput = document.getElementById('appAmount');
@@ -2310,7 +2331,7 @@ function fetchAdminLedger() {
                     feeRevenue += Number(l.processingFee) || 0;
                 }
                 if (l.latePayments) lateTotal += Number(l.latePayments) || 0;
-                if (l.isMinor) minorTotal++;
+                if (isMinorApplicant(l)) minorTotal++;
                 const st = l.status || 'Unknown';
                 stateCount[st] = (stateCount[st] || 0) + 1;
             });
@@ -2365,7 +2386,7 @@ function renderAdminLedger() {
     rows.sort((a, b) => new Date(b.appliedDate || 0) - new Date(a.appliedDate || 0));
 
     const filtered = rows.filter(l => {
-        if (filter === 'minor') { if (!l.isMinor) return false; }
+        if (filter === 'minor') { if (!isMinorApplicant(l)) return false; }
         else if (filter !== 'all' && l.status !== filter) return false;
         if (search) {
             const haystack = [l.loanId, l.name, l.accNo, l.email, l.phone, l.guardianName, l.guardianEmail, l.guardianPhone]
@@ -2384,7 +2405,7 @@ function renderAdminLedger() {
     }
 
     tbody.innerHTML = filtered.map(l => {
-        const minorChip = l.isMinor ? '<span class="chip chip-minor" style="margin-left:6px;">Minor</span>' : '';
+        const minorChip = isMinorApplicant(l) ? '<span class="chip chip-minor" style="margin-left:6px;">Minor</span>' : '';
         return `
             <tr>
                 <td data-label="ID"><span class="cell-id">${Util.escape(l.loanId)}</span></td>
@@ -2454,6 +2475,11 @@ async function adminStateUpdate(key, state) {
     }
 }
 
+function isMinorApplicant(loan) {
+    const age = Number(loan && loan.age);
+    return Number.isFinite(age) && age > 0 ? age < 18 : !!(loan && loan.isMinor);
+}
+
 /* ==========================================================================
    ADMIN · VIEW DETAILS
    ========================================================================== */
@@ -2475,7 +2501,7 @@ function openViewDetails(key) {
         ? Number(l.subtotal)
         : (Number(l.amount) || 0) + (Number(l.interestTotal) || 0);
 
-    const guardianSection = l.isMinor ? `
+    const guardianSection = isMinorApplicant(l) ? `
         <div class="detail-section">
             <div class="section-label">
                 <span class="material-symbols-rounded" style="font-size:16px;color:var(--amber);">escalator_warning</span>
@@ -2510,7 +2536,7 @@ function openViewDetails(key) {
             </div>
             <div class="detail-hero-chips">
                 <span class="chip chip-${String(l.status || '').toLowerCase()}">${Util.escape(l.status)}</span>
-                ${l.isMinor ? '<span class="chip chip-minor">Minor Applicant</span>' : ''}
+                ${isMinorApplicant(l) ? '<span class="chip chip-minor">Minor Applicant</span>' : ''}
                 ${l.isActive ? '<span class="chip chip-active">Yielding</span>' : ''}
             </div>
         </div>
@@ -2522,7 +2548,7 @@ function openViewDetails(key) {
             </div>
             <div class="detail-grid">
                 <div class="detail-item"><div class="detail-key">Full Legal Name</div><div class="detail-val">${Util.escape(l.name) || '—'}</div></div>
-                <div class="detail-item"><div class="detail-key">Declared Age</div><div class="detail-val ${l.isMinor ? 'am' : ''}">${Util.escape(l.age)} years${l.isMinor ? ' (Minor)' : ''}</div></div>
+                <div class="detail-item"><div class="detail-key">Declared Age</div><div class="detail-val ${isMinorApplicant(l) ? 'am' : ''}">${Util.escape(l.age)} years${isMinorApplicant(l) ? ' (Minor)' : ''}</div></div>
                 <div class="detail-item"><div class="detail-key">Email Address</div><div class="detail-val">${Util.escape(l.email) || '—'}</div></div>
                 <div class="detail-item"><div class="detail-key">Mobile Number</div><div class="detail-val mono">${l.phone ? '+91 ' + Util.escape(l.phone) : '—'}</div></div>
                 <div class="detail-item full"><div class="detail-key">Residential Address</div><div class="detail-val">${Util.escape(l.address) || '—'}</div></div>

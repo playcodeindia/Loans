@@ -1882,55 +1882,105 @@ select.form-control option{background:#0E1626;color:#EEF3FB}
 .success-icon .material-symbols-rounded{font-size:44px;color:var(--emerald)}
 
 /* ==========================================================================
-   PRINT — SINGLE PAGE LANDSCAPE DOSSIER
+   PRINT — COLOURED CONTRACT DOSSIER
+   Printable content lives in #pcx-print-document as a direct body child.
    ========================================================================== */
-.print-head{display:none}
+.print-head,
+#pcx-print-document{display:none}
+.age-minor-tag{margin-top:8px;width:max-content}
+.age-minor-tag[hidden]{display:none!important}
 
 @media print{
-    @page{size:A4 landscape;margin:8mm}
-    html,body{width:auto !important;height:auto !important;min-height:0 !important;margin:0 !important;padding:0 !important;background:#FFFFFF !important;overflow:visible !important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
-    body::before{display:none !important}
-    body.print-dossier > *:not(#modal-details){display:none !important}
-    body.print-dossier #modal-details{position:static !important;inset:auto !important;display:block !important;visibility:visible !important;opacity:1 !important;padding:0 !important;margin:0 !important;background:#FFFFFF !important;overflow:visible !important;width:100% !important;height:auto !important}
-    body.print-dossier #modal-details .modal-box{max-width:none !important;width:100% !important;max-height:none !important;height:auto !important;margin:0 !important;padding:0 !important;border:none !important;border-radius:0 !important;box-shadow:none !important;transform:none !important;background:#FFFFFF !important;display:block !important;overflow:visible !important;color:#0B1220 !important}
-    body.print-dossier #modal-details .modal-head,
-    body.print-dossier #modal-details .modal-foot{display:none !important}
-    body.print-dossier #modal-details .modal-body{padding:0 !important;margin:0 !important;overflow:visible !important;max-height:none !important;flex:none !important}
-    body.print-dossier .print-head{display:flex !important;align-items:flex-end;justify-content:space-between;gap:12px;border-bottom:2px solid #1D4ED8;padding-bottom:5px;margin-bottom:8px}
-    body.print-dossier .print-head-title{font-family:'Outfit',sans-serif;font-size:14px;font-weight:800;letter-spacing:-.02em;color:#0B1220}
-    body.print-dossier .print-head-sub{font-family:'JetBrains Mono',monospace;font-size:8.5px;color:#41506A;margin-top:1px}
-    body.print-dossier .print-head-right{text-align:right;font-size:8px;color:#41506A;line-height:1.5}
-    body.print-dossier .detail-hero{background:#F2F6FC !important;border:1px solid #C8D6EC !important;border-radius:6px !important;padding:7px 10px !important;margin-bottom:7px !important;gap:10px !important;flex-wrap:nowrap !important;align-items:center !important}
-    body.print-dossier .detail-avatar{width:34px !important;height:34px !important;border-radius:9px !important;font-size:14px !important;box-shadow:none !important}
-    body.print-dossier .detail-hero-name{font-size:13.5px !important;color:#0B1220 !important}
-    body.print-dossier .detail-hero-meta{font-size:9px !important;color:#4A5A75 !important;margin-top:1px !important}
-    body.print-dossier .detail-hero-info{min-width:0 !important}
-    body.print-dossier .detail-hero-chips{flex-wrap:nowrap !important;gap:5px !important}
-    body.print-dossier .detail-section{margin-bottom:6px !important;break-inside:avoid;page-break-inside:avoid}
-    body.print-dossier .detail-section:last-child{margin-bottom:0 !important}
-    body.print-dossier .section-label{font-size:7.5px !important;color:#41506A !important;margin-bottom:3px !important;letter-spacing:.13em !important;gap:5px !important}
-    body.print-dossier .section-label::after{background:linear-gradient(90deg,#D5DEEB,transparent) !important}
-    body.print-dossier .section-label .material-symbols-rounded{font-size:11px !important;color:#41506A !important}
-    body.print-dossier .detail-grid{grid-template-columns:repeat(4,1fr) !important;background:#D5DEEB !important;border:1px solid #D5DEEB !important;border-radius:5px !important;gap:1px !important;overflow:visible !important}
-    body.print-dossier .detail-item{background:#FFFFFF !important;padding:5px 7px !important}
-    body.print-dossier .detail-item.full{grid-column:1/-1 !important}
-    body.print-dossier .detail-key{font-size:6.8px !important;color:#5C6B85 !important;margin-bottom:1px !important;letter-spacing:.1em !important}
-    body.print-dossier .detail-val{font-size:9.2px !important;color:#0B1220 !important;line-height:1.35 !important;font-weight:600 !important}
-    body.print-dossier .detail-val.mono{font-size:8.4px !important}
-    body.print-dossier .detail-val.big{font-size:12px !important}
-    body.print-dossier .detail-val.em{color:#047857 !important}
-    body.print-dossier .detail-val.rd{color:#B91C1C !important}
-    body.print-dossier .detail-val.am{color:#B45309 !important}
-    body.print-dossier .detail-val.bl{color:#1D4ED8 !important}
-    body.print-dossier .guardian-panel{background:#FFF8EC !important;border:1px solid #E8CFA0 !important;border-radius:5px !important;padding:6px !important}
-    body.print-dossier .guardian-panel .detail-grid{background:#E8DCC4 !important;border-color:#E8DCC4 !important}
-    body.print-dossier .guardian-panel .detail-item{background:#FFFFFF !important}
-    body.print-dossier .chip{background:#F4F7FB !important;border:1px solid #B9C7DC !important;color:#22304C !important;font-size:7px !important;padding:1px 6px !important;gap:4px !important}
-    body.print-dossier .chip::before{background:#22304C !important;width:4px !important;height:4px !important}
-    body.print-dossier .mini-progress{background:#E2E8F2 !important;height:5px !important;margin-top:4px !important}
-    body.print-dossier .mini-progress-bar{background:#1D4ED8 !important}
-    body.print-dossier .flex-between.mt-2{margin-top:3px !important}
-    body.print-dossier .flex-between.mt-2 .fs-12{font-size:7.5px !important}
+    @page{size:A4 landscape;margin:9mm}
+    html,body{
+        width:auto!important;height:auto!important;min-height:0!important;
+        margin:0!important;padding:0!important;overflow:visible!important;
+        background:#FFFFFF!important;
+        -webkit-print-color-adjust:exact!important;print-color-adjust:exact!important
+    }
+    body::before,body::after{display:none!important}
+    body.print-dossier > :not(#pcx-print-document){display:none!important}
+    body.print-dossier #pcx-print-document{
+        display:block!important;position:static!important;width:100%!important;
+        max-width:none!important;height:auto!important;padding:0!important;
+        margin:0!important;overflow:visible!important;
+        font-family:'Plus Jakarta Sans','Outfit',Arial,sans-serif!important;
+        background:#FFFFFF!important;color:#172D50!important;
+        -webkit-print-color-adjust:exact!important;print-color-adjust:exact!important
+    }
+    body.print-dossier #pcx-print-document *,
+    body.print-dossier #pcx-print-document *::before,
+    body.print-dossier #pcx-print-document *::after{
+        -webkit-print-color-adjust:exact!important;print-color-adjust:exact!important;
+        animation:none!important;transition:none!important;box-shadow:none!important
+    }
+    body.print-dossier .print-head{
+        display:flex!important;align-items:flex-end;justify-content:space-between;
+        gap:14px;padding:0 0 8px;margin-bottom:9px;
+        border-bottom:3px solid #2563EB
+    }
+    body.print-dossier .print-head-title{font-family:'Outfit',sans-serif;font-size:14px;font-weight:800;letter-spacing:-.025em;color:#143A71;white-space:nowrap}
+    body.print-dossier .print-head-sub{font-family:'JetBrains Mono',monospace;font-size:9px;color:#536B8B;margin-top:3px}
+    body.print-dossier .print-head-right{text-align:right;font-size:8.5px;color:#536B8B;line-height:1.5}
+    body.print-dossier .detail-hero{
+        background:#EAF3FF!important;border:1px solid #BBD7F7!important;
+        border-radius:8px!important;padding:9px 12px!important;margin-bottom:9px!important;
+        gap:12px!important;flex-wrap:nowrap!important;align-items:center!important
+    }
+    body.print-dossier .detail-avatar{
+        background:linear-gradient(135deg,#2563EB,#55A9FF)!important;
+        color:#FFFFFF!important;width:38px!important;height:38px!important;
+        border-radius:10px!important;font-size:14px!important
+    }
+    body.print-dossier .detail-hero-name{font-size:14px!important;color:#183550!important}
+    body.print-dossier .detail-hero-meta{font-size:9px!important;color:#4A6687!important;margin-top:1px!important}
+    body.print-dossier .detail-hero-info{min-width:0!important}
+    body.print-dossier .detail-hero-chips{flex-wrap:wrap!important;gap:5px!important}
+    body.print-dossier .detail-section{margin-bottom:7px!important;break-inside:avoid;page-break-inside:avoid}
+    body.print-dossier .detail-section:last-child{margin-bottom:0!important}
+    body.print-dossier .section-label{
+        font-size:8px!important;color:#2458A1!important;
+        margin-bottom:3px!important;letter-spacing:.1em!important;gap:5px!important
+    }
+    body.print-dossier .section-label::after{background:linear-gradient(90deg,#BED5EF,transparent)!important}
+    body.print-dossier .section-label .material-symbols-rounded{display:none!important}
+    body.print-dossier .detail-grid{
+        display:flex!important;flex-wrap:wrap!important;
+        background:#D8E6F5!important;border:1px solid #D8E6F5!important;
+        border-radius:6px!important;gap:0!important;overflow:visible!important
+    }
+    body.print-dossier .detail-item{
+        display:block!important;box-sizing:border-box!important;
+        flex:0 0 25%!important;width:25%!important;max-width:25%!important;
+        background:#F7FAFF!important;padding:6px 8px!important;
+        min-width:0!important;border:1px solid #D8E6F5!important
+    }
+    body.print-dossier .detail-item.full{
+        flex:0 0 100%!important;width:100%!important;max-width:100%!important
+    }
+    body.print-dossier .detail-key{font-size:7px!important;color:#587392!important;margin-bottom:2px!important;letter-spacing:.085em!important}
+    body.print-dossier .detail-val{font-size:9.5px!important;color:#182E4C!important;line-height:1.4!important;font-weight:650!important;overflow-wrap:anywhere!important}
+    body.print-dossier .detail-val.mono{font-size:8.5px!important}
+    body.print-dossier .detail-val.big{font-size:12px!important}
+    body.print-dossier .detail-val.em{color:#087A53!important}
+    body.print-dossier .detail-val.rd{color:#B91C1C!important}
+    body.print-dossier .detail-val.am{color:#B36406!important}
+    body.print-dossier .detail-val.bl{color:#225BD0!important}
+    body.print-dossier .guardian-panel{background:#FFF5E3!important;border:1px solid #ECC890!important;border-radius:6px!important;padding:6px!important}
+    body.print-dossier .guardian-panel .detail-grid{background:#EDDBBD!important;border-color:#EDDBBD!important}
+    body.print-dossier .guardian-panel .detail-item{background:#FFFCF6!important}
+    body.print-dossier .chip{background:#EAF2FF!important;border:1px solid #B7CFF3!important;color:#2458A5!important;font-size:7px!important;padding:2px 7px!important;gap:5px!important}
+    body.print-dossier .chip::before{background:currentColor!important;width:4px!important;height:4px!important}
+    body.print-dossier .chip-minor,
+    body.print-dossier .chip-pending{background:#FFF2D8!important;border-color:#E7C483!important;color:#9A5805!important}
+    body.print-dossier .chip-approved{background:#E6F0FF!important;border-color:#A3C5F9!important;color:#215ABE!important}
+    body.print-dossier .chip-active,
+    body.print-dossier .chip-completed{background:#E4F8ED!important;border-color:#98DABB!important;color:#137A51!important}
+    body.print-dossier .chip-rejected{background:#FFE9EE!important;border-color:#F0B0BE!important;color:#B12340!important}
+    body.print-dossier .mini-progress{background:#DFE8F6!important;height:6px!important;margin-top:5px!important}
+    body.print-dossier .mini-progress-bar{background:linear-gradient(90deg,#2563EB,#10B981)!important}
+    body.print-dossier .flex-between.mt-2{display:flex!important;flex-direction:row!important;justify-content:space-between!important;align-items:center!important;margin-top:3px!important}
+    body.print-dossier .flex-between.mt-2 .fs-12{font-size:7.5px!important;white-space:nowrap!important}
 }
 
 /* ==========================================================================
